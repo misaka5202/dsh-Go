@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dsh_app/state/attachments.dart';
+import 'package:dsh_app/state/draft_files.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/voice_state.dart';
@@ -21,22 +23,29 @@ import 'support/composer_fakes.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('only text survives a provider scope restart; empty slots are deleted', () async {
-    var container = ProviderContainer();
+  test('text and picked files survive a provider scope restart; empty slots are deleted', () async {
+    final files = MemoryDraftFiles();
+    var container = ProviderContainer(overrides: [draftFilesProvider.overrideWithValue(files)]);
     var store = container.read(draftStoreProvider.notifier);
     final image = DraftAttachment.sniff('图片.png', tinyPng);
+    final onlyFile = DraftAttachment.sniff('只有文件.txt', Uint8List.fromList(utf8.encode('picked')));
     store.save('a', 'A 草稿', [image]);
     store.save('b', 'B 草稿', const []);
+    store.save('c', '', [onlyFile]);
     store.clear('b');
     await store.flush();
     container.dispose();
-    container = ProviderContainer();
+    container = ProviderContainer(overrides: [draftFilesProvider.overrideWithValue(files)]);
     store = container.read(draftStoreProvider.notifier);
     await store.flush();
     final drafts = container.read(draftStoreProvider).drafts;
     expect(drafts['a']!.text, 'A 草稿');
-    expect(drafts['a']!.attachments, isEmpty);
+    expect(drafts['a']!.attachments.single.name, '图片.png');
+    expect(drafts['a']!.attachments.single.bytes, image.bytes);
     expect(drafts.containsKey('b'), isFalse);
+    // A file picked before any typing is still a draft worth keeping.
+    expect(drafts['c']!.text, isEmpty);
+    expect(drafts['c']!.attachments.single.name, '只有文件.txt');
     container.dispose();
   });
 
