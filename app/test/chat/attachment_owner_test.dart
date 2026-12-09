@@ -280,7 +280,7 @@ void main() {
     rig.noAttachment();
   });
 
-  testWidgets('a new mux generation on the same client retires the selection', (tester) async {
+  testWidgets('a reconnect while the picker is open keeps the pick', (tester) async {
     final carrier = _HistoryCarrier();
     final rig = _Rig(carrier: carrier);
     await rig.pump(tester);
@@ -300,10 +300,13 @@ void main() {
     next.ready();
     expect(rig.first.client.mux.generation!.number, 2);
     await rig.finish(tester);
-    rig.noAttachment();
+    // The tray keeps bytes, not the link: the pick survives the new generation
+    // and is only checked again when the message is sent.
+    expect(find.text('private-selection.txt'), findsOneWidget);
+    expect(_containerDraft(rig).single.name, 'private-selection.txt');
   });
 
-  testWidgets('null to ready to null cannot hide a mux generation change', (tester) async {
+  testWidgets('a reconnect from no generation keeps the pick too', (tester) async {
     final carrier = _HistoryCarrier();
     final rig = _Rig(carrier: carrier);
     await rig.pump(tester);
@@ -322,7 +325,8 @@ void main() {
     expect(rig.first.client.mux.generation, isNull);
     expect(rig.first.client.mux.lastReadyGenerationNumber, 1);
     await rig.finish(tester);
-    rig.noAttachment();
+    expect(find.text('private-selection.txt'), findsOneWidget);
+    expect(_containerDraft(rig).single.name, 'private-selection.txt');
   });
 
   testWidgets('a retired menu does not launch the system picker', (tester) async {
