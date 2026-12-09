@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'attachments.dart';
+import 'draft_files.dart';
 
 /// What is in the composer of one conversation and not sent yet.
 class ChatDraft {
@@ -26,14 +27,15 @@ class DraftState {
   final bool loaded;
 }
 
-/// Composer drafts per conversation. The text of the latest 30 survives a
-/// restart; attachments only live as long as the app.
+/// Composer drafts per conversation. The latest 30 survive a restart, picked
+/// files included: they sit in [DraftFiles] so the tray comes back whole.
 class DraftStore extends Notifier<DraftState> {
   static const preferenceKey = 'chat_drafts_v1';
   static const limit = 30;
 
   Timer? _write;
   final _forgotten = <String>{};
+  final _persisted = <String>{};
   late Future<void> _restored;
 
   @override
@@ -46,18 +48,34 @@ class DraftStore extends Notifier<DraftState> {
   Future<void> _restore() async {
     final restored = <String, ChatDraft>{};
     try {
+      final stored = await ref.read(draftFilesProvider).load();
+      for (final MapEntry(:key, :value) in stored.entries) {
+        restored[key] = ChatDraft(
+          text: value.text,
+          attachments: value.attachments,
+          updatedAt: value.updatedAt,
+        );
+      }
+      _persisted.addAll(stored.keys);
+    } catch (_) {
+      // No support directory (tests, a locked store): start empty.
+    }
+    // Drafts written by a build that saved text alone still arrive.
+    try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(preferenceKey);
       if (raw != null) {
         for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map).entries) {
+          final text = value['t'] as String? ?? '';
+          if (text.isEmpty || restored.containsKey(key)) continue;
           restored[key as String] = ChatDraft(
-            text: value['t'] as String,
-            updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int),
+            text: text,
+            updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int? ?? 0),
           );
         }
       }
     } catch (_) {
-      // No preferences backend (tests) or an unreadable value: start empty.
+      // No preferences backend: the disk copy is the only record.
     }
     if (!ref.mounted) return;
     // Anything typed before the load finished wins.
@@ -101,21 +119,32 @@ class DraftStore extends Notifier<DraftState> {
     _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
   }
 
-  /// Writes the texts now (also done 400 ms after the last change).
+  /// Writes the drafts now (also done 400 ms after the last change).
   Future<void> flush() async {
     _write?.cancel();
     _write = null;
     // Writing before the saved drafts are in would drop them.
     await _restored;
     if (!ref.mounted) return;
-    final json = jsonEncode({
-      for (final MapEntry(:key, :value) in state.drafts.entries)
-        if (value.text.isNotEmpty) key: {'t': value.text, 'at': value.updatedAt.millisecondsSinceEpoch},
-    });
+    final files = ref.read(draftFilesProvider);
+    final drafts = state.drafts;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(preferenceKey, json);
-    } catch (_) {}
+      for (final MapEntry(:key, :value) in drafts.entries) {
+        await files.write(
+          key,
+          StoredDraft(text: value.text, updatedAt: value.updatedAt, attachments: value.attachments),
+        );
+        _persisted.add(key);
+      }
+      // A slot that emptied (sent, cleared, deleted session) leaves no folder.
+      for (final key in _persisted.toList()) {
+        if (drafts.containsKey(key)) continue;
+        await files.write(key, null);
+        _persisted.remove(key);
+      }
+    } catch (_) {
+      // A full disk must not cost the draft that is still in memory.
+    }
   }
 }
 
