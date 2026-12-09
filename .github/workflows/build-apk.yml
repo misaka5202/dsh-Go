@@ -1,7 +1,7 @@
 # Fork-only lite build: the upstream release flow needs a self-hosted runner, a
 # release keystore and the bundled Linux runtime (runtime/build-runtime.sh).
-# This workflow builds the arm64 APK that the SSH remote client needs and skips
-# the runtime bundle, so release signing falls back to the debug key
+# This workflow builds the arm64 APK the SSH remote client needs and skips the
+# runtime bundle, so release signing falls back to the debug key
 # (app/android/app/build.gradle.kts already does that without key.properties).
 name: Build APK
 
@@ -20,6 +20,11 @@ concurrency:
 env:
   FLUTTER_VERSION: 3.47.7
   TZ: Asia/Shanghai
+  # Hosted runners share egress IPs, so Maven Central answers 429 under load.
+  # Retry each repository fetch more times, with a wider backoff, before giving up.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=10
+    -Dorg.gradle.internal.repository.initial.backoff=2000
 
 jobs:
   apk:
@@ -47,9 +52,16 @@ jobs:
           set -euo pipefail
           flutter pub get --enforce-lockfile
           code=$(python3 ../tooling/build_number.py)
-          flutter build apk --release --flavor arm64 --target-platform android-arm64 \
-            --build-name 1.0.16-fork --build-number "$code" \
-            --dart-define=DSH_APP_VERSION=1.0.16-fork+$code
+          for attempt in 1 2 3; do
+            echo "--- build attempt $attempt"
+            if flutter build apk --release --flavor arm64 --target-platform android-arm64 \
+                 --build-name 1.0.16-fork --build-number "$code" \
+                 --dart-define=DSH_APP_VERSION=1.0.16-fork+$code; then
+              exit 0
+            fi
+            [ "$attempt" = 3 ] && exit 1
+            sleep $((attempt * 30))
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-go-1.0.16-fork-arm64
