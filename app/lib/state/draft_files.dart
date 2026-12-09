@@ -109,9 +109,12 @@ class DiskDraftFiles implements DraftFiles {
     final decoded = jsonDecode(await manifest.readAsString());
     if (decoded is! Map) return null;
     final attachments = <DraftAttachment>[];
-    for (final entry in (decoded['a'] as List? ?? const [])) {
+    final listed = decoded['a'] as List? ?? const [];
+    for (final Object? entry in listed) {
       if (entry is! Map) continue;
-      final file = _file(dir, entry['f'] as String);
+      final name = entry['f'] as String?;
+      if (name == null) continue;
+      final file = _file(dir, name);
       final size = entry['s'] as int? ?? -1;
       // A half-written file is a file the user never picked.
       if (!await file.exists() || await file.length() != size) continue;
@@ -133,8 +136,11 @@ class DiskDraftFiles implements DraftFiles {
     if (!await manifest.exists()) return const [];
     try {
       final decoded = jsonDecode(await manifest.readAsString());
-      final entries = decoded is Map ? decoded['a'] as List? : null;
-      return [for (final e in entries ?? const []) if (e is Map) e.cast<String, Object?>()];
+      final listed = decoded is Map ? decoded['a'] as List? : null;
+      return [
+        for (final Object? e in listed ?? const [])
+          if (e is Map) e.cast<String, Object?>(),
+      ];
     } catch (_) {
       return const [];
     }
