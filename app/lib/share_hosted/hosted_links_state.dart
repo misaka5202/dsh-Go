@@ -74,6 +74,11 @@ class HostedLinksState {
       HostedLinksState(links: links ?? this.links, loaded: loaded ?? this.loaded, failure: failure ?? this.failure);
 }
 
+/// The time a link's expiry is counted from; tests pin it, so a fixture does not
+/// drop out of the list — and out of the goldens — once the wall clock passes
+/// its expiry date.
+final hostedLinksClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 class HostedLinksController extends Notifier<HostedLinksState> {
   /// How long a deleted link can be brought back.
   static const undoWindow = Duration(seconds: 4);
@@ -111,7 +116,7 @@ class HostedLinksController extends Notifier<HostedLinksState> {
     }
     if (!ref.mounted) return;
     _canSave = true;
-    final cutoff = DateTime.now().subtract(keepExpired);
+    final cutoff = ref.read(hostedLinksClockProvider)().subtract(keepExpired);
     final links = [
       for (final l in saved)
         if (l.expiresAt == null || l.expiresAt!.isAfter(cutoff)) l,
