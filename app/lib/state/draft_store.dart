@@ -36,6 +36,7 @@ class DraftStore extends Notifier<DraftState> {
   Timer? _write;
   final _forgotten = <String>{};
   final _persisted = <String>{};
+  bool _legacyCleared = false;
   late Future<void> _restored;
 
   @override
@@ -46,28 +47,15 @@ class DraftStore extends Notifier<DraftState> {
   }
 
   Future<void> _restore() async {
+    // Text first: the composer is usable while the picked files are read back.
     final restored = <String, ChatDraft>{};
-    try {
-      final stored = await ref.read(draftFilesProvider).load();
-      for (final MapEntry(:key, :value) in stored.entries) {
-        restored[key] = ChatDraft(
-          text: value.text,
-          attachments: value.attachments,
-          updatedAt: value.updatedAt,
-        );
-      }
-      _persisted.addAll(stored.keys);
-    } catch (_) {
-      // No support directory (tests, a locked store): start empty.
-    }
-    // Drafts written by a build that saved text alone still arrive.
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(preferenceKey);
       if (raw != null) {
         for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map).entries) {
           final text = value['t'] as String? ?? '';
-          if (text.isEmpty || restored.containsKey(key)) continue;
+          if (text.isEmpty) continue;
           restored[key as String] = ChatDraft(
             text: text,
             updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int? ?? 0),
@@ -75,14 +63,34 @@ class DraftStore extends Notifier<DraftState> {
         }
       }
     } catch (_) {
-      // No preferences backend: the disk copy is the only record.
+      // No preferences backend (tests): the disk copy is the only record.
     }
+    _publish(restored, markLoaded: true);
     if (!ref.mounted) return;
-    // Anything typed before the load finished wins.
-    state = DraftState(
-      drafts: _latest({...restored, ...state.drafts}..removeWhere((key, _) => _forgotten.contains(key))),
-      loaded: true,
-    );
+    // Then the files, which can be hundreds of megabytes; what is already in
+    // the composer wins, and a forgotten conversation stays forgotten.
+    final Map<String, StoredDraft> stored;
+    try {
+      stored = await ref.read(draftFilesProvider).load();
+    } catch (_) {
+      // No support directory (tests, a locked store): keep the text.
+      return;
+    }
+    _persisted.addAll(stored.keys);
+    _publish({
+      for (final MapEntry(:key, :value) in stored.entries)
+        key: ChatDraft(
+          text: value.text,
+          attachments: value.attachments,
+          updatedAt: value.updatedAt,
+        ),
+    });
+  }
+
+  void _publish(Map<String, ChatDraft> restored, {bool markLoaded = false}) {
+    if (!ref.mounted) return;
+    final merged = {...restored, ...state.drafts}..removeWhere((key, _) => _forgotten.contains(key));
+    state = DraftState(drafts: _latest(merged), loaded: markLoaded || state.loaded);
   }
 
   Map<String, ChatDraft> _latest(Map<String, ChatDraft> drafts) {
@@ -141,6 +149,17 @@ class DraftStore extends Notifier<DraftState> {
         if (drafts.containsKey(key)) continue;
         await files.write(key, null);
         _persisted.remove(key);
+      }
+      // A draft written by the build that saved text alone must not come back
+      // from the preferences copy once the disk copy holds it.
+      if (!_legacyCleared) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(preferenceKey);
+          _legacyCleared = true;
+        } catch (_) {
+          // Read-only store: the merge still skips what the disk already has.
+        }
       }
     } catch (_) {
       // A full disk must not cost the draft that is still in memory.
