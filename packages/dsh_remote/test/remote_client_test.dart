@@ -519,7 +519,7 @@ void main() {
       expect(asked, isFalse);
     });
 
-    test('probe detects a stalled tunnel, shares its RPC, and reconnects', () async {
+    test('one stalled probe is tolerated, the next one shares its RPC and reconnects', () async {
       final target = await signInAndFindHost();
       final client = await account.connectHost(target, muxOptions: fastMux);
       final before = host.rpcMethods.where((m) => m == 'harness.transport.describe').length;
@@ -528,14 +528,18 @@ void main() {
       final sub = client.mux.states.listen(states.add);
       addTearDown(sub.cancel);
       final recovered = client.mux.generations.firstWhere((g) => g.number > 1);
-      final first = client.remoteCarrier!.probe(timeout: const Duration(milliseconds: 200));
+      // A saturated tunnel delays one probe past its deadline while it is still
+      // moving bytes, so a single miss must leave the session alone.
+      expect(await client.remoteCarrier!.probe(timeout: const Duration(milliseconds: 200)), isTrue);
+      expect(client.mux.state, DshConnectionState.connected);
       final second = client.remoteCarrier!.probe(timeout: const Duration(milliseconds: 200));
-      expect(identical(first, second), isTrue);
-      expect(await first, isFalse);
+      final shared = client.remoteCarrier!.probe(timeout: const Duration(milliseconds: 200));
+      expect(identical(second, shared), isTrue);
+      expect(await second, isFalse);
       host.stallDescribe = false;
       await recovered.timeout(const Duration(seconds: 5));
       expect(states, containsAllInOrder([DshConnectionState.reconnecting, DshConnectionState.connected]));
-      expect(host.rpcMethods.where((m) => m == 'harness.transport.describe').length, before + 2);
+      expect(host.rpcMethods.where((m) => m == 'harness.transport.describe').length, before + 3);
     });
 
     test('the periodic probe waits while the Host keeps sending, and runs once it goes quiet', () async {
