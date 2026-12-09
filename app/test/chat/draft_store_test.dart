@@ -37,6 +37,7 @@ void main() {
     container.dispose();
     container = ProviderContainer(overrides: [draftFilesProvider.overrideWithValue(files)]);
     store = container.read(draftStoreProvider.notifier);
+    await store.settled();
     await store.flush();
     final drafts = container.read(draftStoreProvider).drafts;
     expect(drafts['a']!.text, 'A 草稿');
