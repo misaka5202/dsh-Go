@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dsh_app/state/composer_quote.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/draft_files.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -198,15 +199,19 @@ void main() {
 
   test('late restore and outgoing screen saves cannot resurrect a forgotten draft', () async {
     SharedPreferences.setMockInitialValues({DraftStore.preferenceKey: '{"s1":{"t":"saved","at":1}}'});
-    final container = ProviderContainer();
+    final files = MemoryDraftFiles();
+    final container = ProviderContainer(overrides: [draftFilesProvider.overrideWithValue(files)]);
     addTearDown(container.dispose);
     final store = container.read(draftStoreProvider.notifier);
     store.forget('s1');
     store.save('s1', 'outgoing screen', const []);
+    await store.settled();
     await store.flush();
     expect(container.read(draftStoreProvider).drafts.containsKey('s1'), isFalse);
+    // The preferences copy is a one-time migration; the disk copy is the record.
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(DraftStore.preferenceKey), '{}');
+    expect(prefs.getString(DraftStore.preferenceKey), isNull);
+    expect(files.saved.containsKey('s1'), isFalse);
   });
 
   test('no live connection answers unknown, not unsupported, and asks nobody', () async {
