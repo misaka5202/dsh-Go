@@ -41,11 +41,13 @@ class DraftStore extends Notifier<DraftState> {
   final _touched = <String>{};
   bool _legacyCleared = false;
   late Future<void> _restored;
+  late Future<void> _files;
 
   @override
   DraftState build() {
     ref.onDispose(() => _write?.cancel());
     _restored = _restore();
+    _files = _restoreFiles();
     return const DraftState();
   }
 
@@ -69,9 +71,11 @@ class DraftStore extends Notifier<DraftState> {
       // No preferences backend (tests): the disk copy is the only record.
     }
     _publish(restored, markLoaded: true);
-    if (!ref.mounted) return;
-    // Then the files, which can be hundreds of megabytes; what is already in
-    // the composer wins, and a forgotten conversation stays forgotten.
+  }
+
+  /// The picked files, which can be hundreds of megabytes: they land after the
+  /// composer is already usable, and never override what was typed since.
+  Future<void> _restoreFiles() async {
     final Map<String, StoredDraft> stored;
     try {
       stored = await ref.read(draftFilesProvider).load();
@@ -80,7 +84,7 @@ class DraftStore extends Notifier<DraftState> {
       return;
     }
     _persisted.addAll(stored.keys);
-    if (!ref.mounted) return;
+    if (!ref.mounted || stored.isEmpty) return;
     final merged = {
       ...state.drafts,
       for (final MapEntry(:key, :value) in stored.entries)
@@ -92,6 +96,12 @@ class DraftStore extends Notifier<DraftState> {
           ),
     };
     state = DraftState(drafts: _latest(merged), loaded: state.loaded);
+  }
+
+  /// Both halves of the saved drafts are in.
+  Future<void> settled() async {
+    await _restored;
+    await _files;
   }
 
   void _publish(Map<String, ChatDraft> restored, {bool markLoaded = false}) {
