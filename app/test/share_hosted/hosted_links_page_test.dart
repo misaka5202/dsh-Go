@@ -54,6 +54,10 @@ Future<(FakeHost, MemoryStore)> _pump(
       HostedLinksPage(clock: () => _now),
       brightness: brightness,
       overrides: [
+        // The controller prunes links that expired more than [HostedLinksController.keepExpired]
+        // ago, so its clock has to be pinned too: without this the fixtures drop out of the
+        // list once the wall clock passes their expiry, and the rows and goldens go with them.
+        hostedLinksClockProvider.overrideWithValue(() => _now),
         hostedLinkStoreProvider.overrideWithValue(store),
         hostedShareClientProvider.overrideWithValue(
           HostedShareClient(client: host.client, origin: 'https://go.example'),
