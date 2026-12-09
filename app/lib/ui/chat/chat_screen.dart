@@ -1005,6 +1005,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         identical(ref.read(activeConnectionProvider).value?.client, client) &&
         identical(client?.mux.generation, generation) &&
         client?.mux.lastReadyGenerationNumber == readyNumber;
+    // The tray holds bytes, not a connection: a reconnect (a phone picker can
+    // stay open for minutes) must not throw the pick away. Only leaving this
+    // draft — another session or Host took the composer — drops it; sending
+    // re-checks that the link is alive.
+    bool sameDraft() => mounted && !hostRetired && identical(_draftScope, scope);
     // A derived connection can coalesce A -> B -> A before its next read.
     // Observe the selected Host directly for this picker attempt only.
     final hostChanges = ref.listenManual(activeHostProvider, (previous, next) {
@@ -1043,7 +1048,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           AttachSource.files => await picker.pickFiles(limit: room, heldBytes: totalAttachmentBytes(_drafts)),
         };
       } on PlatformException catch (e) {
-        if (!ownsDraft()) return;
+        if (!sameDraft() || !mounted) return;
         _toast(
           e.code.contains('denied') || e.code.contains('permission')
               ? appL10n.chatAttachmentPermission
@@ -1051,11 +1056,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         );
         return;
       } catch (e) {
-        if (!ownsDraft()) return;
+        if (!sameDraft() || !mounted) return;
         _toast(chatErrorText(e, action: appL10n.chatReadFailed));
         return;
       }
-      if (!ownsDraft()) return;
+      if (!sameDraft() || !mounted) return;
       _addDrafts(picked.attachments, problem: picked.problem);
     } finally {
       hostChanges.close();
