@@ -36,6 +36,9 @@ class DraftStore extends Notifier<DraftState> {
   Timer? _write;
   final _forgotten = <String>{};
   final _persisted = <String>{};
+  /// Drafts the person touched since launch: their text outranks the disk copy
+  /// that lands a moment later.
+  final _touched = <String>{};
   bool _legacyCleared = false;
   late Future<void> _restored;
 
@@ -77,14 +80,18 @@ class DraftStore extends Notifier<DraftState> {
       return;
     }
     _persisted.addAll(stored.keys);
-    _publish({
+    if (!ref.mounted) return;
+    final merged = {
+      ...state.drafts,
       for (final MapEntry(:key, :value) in stored.entries)
-        key: ChatDraft(
-          text: value.text,
-          attachments: value.attachments,
-          updatedAt: value.updatedAt,
-        ),
-    });
+        if (!_touched.contains(key))
+          key: ChatDraft(
+            text: value.text,
+            attachments: value.attachments,
+            updatedAt: value.updatedAt,
+          ),
+    };
+    state = DraftState(drafts: _latest(merged), loaded: state.loaded);
   }
 
   void _publish(Map<String, ChatDraft> restored, {bool markLoaded = false}) {
@@ -105,6 +112,7 @@ class DraftStore extends Notifier<DraftState> {
     if ((current?.text ?? '') == text && listEquals(current?.attachments ?? const [], attachments)) {
       return;
     }
+    _touched.add(key);
     final next = {...state.drafts};
     if (text.isEmpty && attachments.isEmpty) {
       next.remove(key);
