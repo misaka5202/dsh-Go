@@ -200,7 +200,7 @@ class RemoteTunnelCarrier extends DshCarrier implements WorkspaceUploadCarrier {
     this.callTimeout = const Duration(seconds: 65),
     this.streamControlTimeout = const Duration(seconds: 15),
     this.healthInterval = const Duration(seconds: 25),
-    this.healthTimeout = const Duration(seconds: 10),
+    this.healthTimeout = const Duration(seconds: 45),
     DshTracer? tracer,
   }) : _open = open,
        _tracer = tracer;
@@ -215,7 +215,8 @@ class RemoteTunnelCarrier extends DshCarrier implements WorkspaceUploadCarrier {
   /// `harness.transport.describe` health probe cadence and deadline. The
   /// periodic probe is skipped while the Host keeps sending: a busy channel is
   /// a live one, and a probe queued behind a large transfer on a slow link
-  /// could time out and tear down a healthy connection.
+  /// could time out and tear down a healthy connection. The deadline is wide
+  /// (45 s) for that reason, and one missed probe is only a warning.
   final Duration healthInterval;
   final Duration healthTimeout;
   final DshTracer? _tracer;
@@ -224,6 +225,11 @@ class RemoteTunnelCarrier extends DshCarrier implements WorkspaceUploadCarrier {
   Future<RemoteHostSession>? _opening;
   Timer? _health;
   Future<bool>? _probing;
+
+  /// Consecutive probes the tunnel failed to answer. A saturated link delays
+  /// one probe past its deadline long before the transport is dead, so a
+  /// single miss is tolerated and the session closes on the second.
+  int _probeMisses = 0;
   bool _closed = false;
   RemoteFailure? _lastFailure;
   final StreamController<RemoteFailure> _failures = StreamController.broadcast();
@@ -405,8 +411,15 @@ class RemoteTunnelCarrier extends DshCarrier implements WorkspaceUploadCarrier {
   Future<bool> _check(RemoteHostSession session, Duration timeout) async {
     try {
       await session.rpc.call('harness.transport.describe', const <String, Object?>{}, timeout: timeout);
+      _probeMisses = 0;
     } on RemoteRpcException catch (error) {
       if (!error.isLocal || _session != session) return true; // a Host answer is a healthy channel
+      // A large upload keeps the outbound half of the tunnel busy, so the
+      // probe's reply can miss its deadline while every byte still lands.
+      // Closing the session on that one miss aborted the upload and made the
+      // client start over from zero. A second miss in a row is the real thing.
+      if (++_probeMisses < 2) return true;
+      _probeMisses = 0;
       _recordFailure(RemoteFailure('CONNECTION_FAILED', 'Health check failed: ${error.message}', retryable: true));
       await session.close();
       return false;
