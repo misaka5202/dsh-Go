@@ -85,7 +85,10 @@ class DrawerConversationList extends ConsumerWidget {
         pending: readOnly ? null : pending[id],
         unread: !readOnly && unread.contains(id),
         pinned: inFolder && pinned.contains(id),
-        indent: inFolder ? SessionTile.folderIndent : 0,
+        // A subagent's conversation is nested under its parent.
+        indent: inFolder || s.isSubagent || s.parentSessionId != null
+            ? SessionTile.folderIndent
+            : 0,
         selecting: selecting,
         selected: selection?.contains(id) ?? false,
         onTap: selecting ? () => selectionNotifier.toggle(id) : () => onOpen(id),
