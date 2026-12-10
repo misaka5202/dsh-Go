@@ -183,13 +183,25 @@ class _TeamView extends ConsumerWidget {
     final l10n = context.l10n;
     final sessions = ref.watch(hostSessionsProvider);
     final members = teamMembers(team, sessions);
+    // A plain subagent run (no Agent Teams bundle) has no roster: the Lead's
+    // children are the team, and they are what this page must show.
+    final children = [
+      for (final s in sessions.values)
+        if (s.isSubagent && s.parentSessionId == leadId) s,
+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final roster = members.isEmpty ? children.length : members.length;
     final leadTitle = sessions[leadId]?.title?.trim();
-    final running = members.where((m) => m.running).length;
+    final running = members.where((m) => m.running).length + (members.isEmpty ? children.where((s) => s.running).length : 0);
     final done = team.tasks.where((t) => t.status == 'completed').length;
     final colors = DshColors.of(context);
 
     final content = switch (tab) {
-      _TeamTab.members => _MembersTab(members: members, currentId: currentId, onOpen: onOpen),
+      _TeamTab.members => _MembersTab(
+        members: members,
+        children: children,
+        currentId: currentId,
+        onOpen: onOpen,
+      ),
       _TeamTab.tasks => _TasksTab(tasks: team.tasks),
       _TeamTab.messages => _MessagesTab(leadId: leadId, members: members),
     };
@@ -197,7 +209,13 @@ class _TeamView extends ConsumerWidget {
     return AppPage(
       title: l10n.botsAgentTeam,
       hero: PageHero(
-        leading: _AvatarStack(names: [for (final m in members) m.member.name]),
+        leading: _AvatarStack(
+          names: [
+            for (final m in members) m.member.name,
+            if (members.isEmpty)
+              for (final s in children) (s.title?.trim().isNotEmpty ?? false ? s.title!.trim() : l10n.commonUntitledChat),
+          ],
+        ),
         title: leadTitle == null || leadTitle.isEmpty ? l10n.botsAgentTeam : leadTitle,
         subtitle: Row(
           children: [
@@ -207,7 +225,7 @@ class _TeamView extends ConsumerWidget {
           ],
         ),
         stats: [
-          ('${members.length}', l10n.botsMembers),
+          ('$roster', l10n.botsMembers),
           ('${team.tasks.length}', l10n.botsTasks),
           ('$done', l10n.commonCompleted),
         ],
@@ -301,9 +319,18 @@ class _AvatarStack extends StatelessWidget {
 // 成员
 
 class _MembersTab extends ConsumerWidget {
-  const _MembersTab({required this.members, required this.currentId, required this.onOpen});
+  const _MembersTab({
+    required this.members,
+    required this.children,
+    required this.currentId,
+    required this.onOpen,
+  });
 
   final List<TeamMemberView> members;
+
+  /// The Lead's subagent sessions, when there is no team roster: a plain
+  /// delegation run still has members, and they are these.
+  final List<SessionSummary> children;
   final String currentId;
   final ValueChanged<TeamMember> onOpen;
 
@@ -314,10 +341,24 @@ class _MembersTab extends ConsumerWidget {
     final sessions = ref.watch(hostSessionsProvider);
     final colors = DshColors.of(context);
     final theme = Theme.of(context);
-    final lone = members.where((m) => !m.member.lead).isEmpty;
+    final lone = members.where((m) => !m.member.lead).isEmpty && children.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (members.isEmpty && children.isNotEmpty)
+          ListPageCard(
+            children: [
+              for (final (i, session) in children.indexed)
+                FadeSlideIn(
+                  index: i,
+                  child: _SubagentRow(
+                    session: session,
+                    current: session.sessionId == currentId,
+                    onTap: () => ref.read(currentSessionProvider.notifier).select(session.sessionId),
+                  ),
+                ),
+            ],
+          ),
         ListPageCard(
           children: [
             for (final (i, view) in members.indexed)
@@ -357,6 +398,32 @@ class _MembersTab extends ConsumerWidget {
           ),
         SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
       ],
+    );
+  }
+}
+
+/// One subagent session as a team member: what it is called, whether it is
+/// still working, and a tap through to its own conversation.
+class _SubagentRow extends StatelessWidget {
+  const _SubagentRow({required this.session, required this.current, required this.onTap});
+
+  final SessionSummary session;
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final title = session.title?.trim();
+    final state = session.running ? AgentRunState.running : AgentRunState.idle;
+    return AgentRow(
+      name: title == null || title.isEmpty ? l10n.commonUntitledChat : title,
+      title: title == null || title.isEmpty ? l10n.commonUntitledChat : title,
+      badge: current ? const _CurrentTag() : null,
+      subtitle: Text(session.cwd ?? ''),
+      tone: agentTone(state),
+      stateLabel: state.label,
+      onTap: current ? null : onTap,
     );
   }
 }
