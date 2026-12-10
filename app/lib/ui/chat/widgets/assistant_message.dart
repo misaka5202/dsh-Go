@@ -105,6 +105,50 @@ class _AssistantMessageState extends State<AssistantMessage> {
   /// [MarkdownBody.reveal].
   bool _reveal = false;
 
+  /// The passage selected in the body, for 「引用」 in the selection toolbar.
+  String _selected = '';
+
+  /// The toolbar a long press raises in the reply: copy exactly what is
+  /// selected, quote it, or share the reply — plus the platform's own 全选 /
+  /// 翻译 where it offers them.
+  Widget _selectionMenu(BuildContext context, SelectableRegionState state) {
+    final l10n = context.l10n;
+    final picked = _selected.trim();
+    final onQuote = widget.onQuote;
+    void close(VoidCallback action) {
+      state.hideToolbar();
+      action();
+    }
+
+    // Nothing selected (a bare long press): the platform's own copy item
+    // already knows how to take the whole reply.
+    void copyAll() {
+      for (final item in state.contextMenuButtonItems) {
+        if (item.type == ContextMenuButtonType.copy) {
+          item.onPressed?.call();
+          return;
+        }
+      }
+    }
+
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        ContextMenuButtonItem(
+          label: l10n.commonCopy,
+          onPressed: () => close(picked.isEmpty ? copyAll : () => copyMessage(context, picked)),
+        ),
+        if (onQuote != null && picked.isNotEmpty)
+          ContextMenuButtonItem(label: l10n.chatQuote, onPressed: () => close(() => onQuote(picked))),
+        ContextMenuButtonItem(
+          label: l10n.commonShare,
+          onPressed: () => close(() => shareReply(context, widget.item)),
+        ),
+        ...state.contextMenuButtonItems.where((item) => item.type == ContextMenuButtonType.selectAll),
+      ],
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -134,7 +178,17 @@ class _AssistantMessageState extends State<AssistantMessage> {
       // Long-press opens the menu; selecting text is one of its entries.
       // repairBareViews: a model that forgets the ```dsh-ui fence still gets
       // its view drawn instead of a wall of JSON.
-      _body = MarkdownBody(text: text, streaming: streaming, reveal: reveal, selectable: false, repairBareViews: true);
+      // Selectable: a long press starts selecting right here, in place — the
+      // toolbar offers 复制 (of the passage), 引用 and 分享, no sheet first.
+      _body = MarkdownBody(
+        text: text,
+        streaming: streaming,
+        reveal: reveal,
+        selectable: !streaming,
+        contextMenuBuilder: streaming ? null : _selectionMenu,
+        onSelectionChanged: (content) => _selected = content?.plainText ?? '',
+        repairBareViews: true,
+      );
       _bodyText = text;
       _bodyStreaming = streaming;
       _bodyReveal = reveal;
@@ -181,12 +235,9 @@ class _AssistantMessageState extends State<AssistantMessage> {
     final actions = widget.showActions && !streaming && text.isNotEmpty;
     final reply = HoldLift(
       behavior: HitTestBehavior.opaque,
-      // A long press goes straight to picking text in this reply — the whole
-      // reply is in the sheet, and a passage chosen there can be quoted or
-      // copied — never a blind copy of everything.
-      onLongPress: streaming || text.isEmpty
-          ? null
-          : () => showSelectTextSheet(context, dshUiPlainText(text), markdown: true, onQuote: widget.onQuote),
+      // A long press selects in the body itself (the MarkdownBody is a
+      // SelectionArea): no sheet, no detour, no blind copy of everything.
+      onLongPress: null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
