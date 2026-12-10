@@ -11,6 +11,7 @@ import '../../common/fluid_bits.dart';
 import '../../common/typing_indicator.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
+import '../../plugins/native/message_plugin_menu.dart';
 import '../dsh_ui/dsh_ui.dart';
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
