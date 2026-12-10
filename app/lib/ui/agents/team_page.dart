@@ -60,6 +60,14 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     setState(() => _enabling = false);
   }
 
+  /// Opens a plain subagent session from the roster: select it and come back
+  /// to the chat in one step, never leaving the team page on top.
+  void _openSubagent(SessionSummary session) {
+    // selectConversation routes a child to its parent's stream on its own.
+    selectConversation(ref, session.sessionId);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   void _open(String leadId, TeamMember member) {
     if (member.lead) {
       selectConversation(ref, member.id);
@@ -113,6 +121,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
       tab: _tab,
       onTab: (tab) => setState(() => _tab = tab),
       onOpen: (member) => _open(leadId, member),
+      onOpenSubagent: _openSubagent,
     );
   }
 }
@@ -169,6 +178,7 @@ class _TeamView extends ConsumerWidget {
     required this.tab,
     required this.onTab,
     required this.onOpen,
+    required this.onOpenSubagent,
   });
 
   final String leadId;
@@ -177,6 +187,7 @@ class _TeamView extends ConsumerWidget {
   final _TeamTab tab;
   final ValueChanged<_TeamTab> onTab;
   final ValueChanged<TeamMember> onOpen;
+  final ValueChanged<SessionSummary> onOpenSubagent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -201,6 +212,7 @@ class _TeamView extends ConsumerWidget {
         children: children,
         currentId: currentId,
         onOpen: onOpen,
+        onOpenSubagent: onOpenSubagent,
       ),
       _TeamTab.tasks => _TasksTab(tasks: team.tasks),
       _TeamTab.messages => _MessagesTab(leadId: leadId, members: members),
@@ -324,6 +336,7 @@ class _MembersTab extends ConsumerWidget {
     required this.children,
     required this.currentId,
     required this.onOpen,
+    required this.onOpenSubagent,
   });
 
   final List<TeamMemberView> members;
@@ -333,6 +346,7 @@ class _MembersTab extends ConsumerWidget {
   final List<SessionSummary> children;
   final String currentId;
   final ValueChanged<TeamMember> onOpen;
+  final ValueChanged<SessionSummary> onOpenSubagent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -354,7 +368,7 @@ class _MembersTab extends ConsumerWidget {
                   child: _SubagentRow(
                     session: session,
                     current: session.sessionId == currentId,
-                    onTap: () => ref.read(currentSessionProvider.notifier).select(session.sessionId),
+                    onTap: () => onOpenSubagent(session),
                   ),
                 ),
             ],
