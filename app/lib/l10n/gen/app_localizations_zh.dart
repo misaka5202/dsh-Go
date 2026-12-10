@@ -3691,7 +3691,7 @@ class L10nZh extends L10n {
   String get chatSwitchToSteer => '改为插话';
 
   @override
-  String get chatWithdraw => '撤回';
+  String get chatWithdraw => '编辑该内容并撤回';
 
   @override
   String get chatContinuedInNewChat => '已在新对话中继续';
