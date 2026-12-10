@@ -322,7 +322,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('long press selects text; the ⋯ menu has copy, select, share, branch', (tester) async {
+    testWidgets('long press selects in place; the ⋯ menu has copy, select, share, branch', (tester) async {
       final platform = _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
       await _pump(tester, harness);
@@ -330,14 +330,13 @@ void main() {
       harness.controllers['s1']!.emit(_conversation());
       await pumpFrames(tester);
 
-      // A long press goes straight to picking text in the reply: the sheet
-      // holds the whole reply in a SelectionArea, nothing is copied yet.
+      // A long press selects in place: the body is the SelectionArea, no
+      // sheet opens and nothing is copied behind the person's back.
+      expect(find.byType(SelectionArea), findsWidgets);
       await tester.longPress(find.textContaining('多发了一次请求', findRichText: true).first);
       await pumpFrames(tester);
-      expect(find.byType(SelectionArea), findsOneWidget);
+      expect(find.text('全部复制'), findsNothing);
       expect(platform.copied, isEmpty);
-      Navigator.of(tester.element(find.byType(SelectionArea))).pop();
-      await pumpFrames(tester);
 
       Future<void> menu() async {
         await tester.tap(find.byTooltip('更多'));
@@ -368,7 +367,8 @@ void main() {
       await tester.tap(find.widgetWithText(SettingsTile, '选择文字'));
       await pumpFrames(tester);
       expect(find.text('全部复制'), findsOneWidget);
-      expect(find.byType(SelectionArea), findsOneWidget);
+      // The sheet's own selector sits above the reply's in-place one.
+      expect(find.byType(SelectionArea), findsNWidgets(2));
     });
 
   });
