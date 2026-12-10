@@ -228,6 +228,44 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return _waited ? _HandOff(waiting: false, child: message) : message;
   }
 
+
+  Future<void> _menu(String markdown) async {
+    final text = dshUiPlainText(markdown);
+    final onBranch = widget.onBranch;
+    final onRegenerate = widget.onRegenerate;
+    final onQuote = widget.onQuote;
+    final action = await showMessageMenu(
+      context,
+      text: text,
+      // Plugins' items for this reply, under each plugin's name.
+      extra: nativeMessageMenuGroups(context, widget.item, text: markdown),
+      actions: [
+        MessageAction.copy,
+        MessageAction.selectText,
+        if (onQuote != null) MessageAction.quote,
+        MessageAction.share,
+        if (onRegenerate != null && !widget.regenerating) MessageAction.regenerate,
+        if (onBranch != null && !widget.branching) MessageAction.branch,
+      ],
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case MessageAction.copy:
+        await copyMessage(context, text);
+      case MessageAction.selectText:
+        await showSelectTextSheet(context, text, markdown: true, onQuote: onQuote);
+      case MessageAction.quote:
+        onQuote?.call(text);
+      case MessageAction.share:
+        await shareReply(context, widget.item);
+      case MessageAction.regenerate:
+        onRegenerate?.call();
+      case MessageAction.branch:
+        onBranch?.call();
+      case MessageAction.edit || MessageAction.withdraw:
+        break;
+    }
+  }
 }
 
 /// 等待的三个点和接上来的内容之间的交接:一个槽,叠着交叉淡入淡出。
