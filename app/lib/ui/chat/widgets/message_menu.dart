@@ -25,7 +25,8 @@ enum MessageAction {
   share(AppIcons.share),
   regenerate(AppIcons.regenerate),
   branch(AppIcons.fork),
-  edit(AppIcons.edit);
+  edit(AppIcons.edit),
+  withdraw(AppIcons.history);
 
   const MessageAction(this.icon);
   final IconData icon;
@@ -38,6 +39,7 @@ enum MessageAction {
     MessageAction.regenerate => appL10n.chatRegenerate,
     MessageAction.branch => appL10n.chatBranchFromHere,
     MessageAction.edit => appL10n.chatEditAndResend,
+    MessageAction.withdraw => appL10n.chatWithdraw,
   };
 
   String? get hint => switch (this) {
