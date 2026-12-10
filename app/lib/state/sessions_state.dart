@@ -335,22 +335,41 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     // Her conversation lives in 伙伴小屋, not the drawer.
     final companion = ref.read(companionSessionFilterProvider);
     final host = ref.read(activeHostProvider);
-    return ref
-        .read(readListCacheProvider)
-        .derive(
-          _rows()
-              .where(
-                (s) =>
-                    !s.blank &&
-                    !s.isSubagent &&
-                    !_archived.contains(s.sessionId) &&
-                    !pendingIds.contains(s.sessionId) &&
-                    !companion(host, s.sessionId),
-              )
-              .toList()
-            ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)),
-          _origin,
-        );
+    // A subagent's conversation rides directly under its parent instead of
+    // disappearing: one subagent turn can add a dozen rows, and hiding them
+    // left no way to read what they did.
+    bool child(SessionSummary s) =>
+        s.isSubagent || (s.origin == null && s.parentSessionId != null);
+    final listed = _rows()
+        .where(
+          (s) =>
+              !s.blank &&
+              !_archived.contains(s.sessionId) &&
+              !pendingIds.contains(s.sessionId) &&
+              !companion(host, s.sessionId),
+        )
+        .toList();
+    final parents = {
+      for (final s in listed)
+        if (!child(s)) s.sessionId,
+    };
+    final ordered = [
+      for (final s in listed)
+        if (!child(s) || parents.contains(s.parentSessionId)) s,
+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final children = <String, List<SessionSummary>>{};
+    for (final s in ordered) {
+      final parent = s.parentSessionId;
+      if (!child(s) || parent == null) continue;
+      children.putIfAbsent(parent, () => []).add(s);
+    }
+    return ref.read(readListCacheProvider).derive(
+      [
+        for (final s in ordered)
+          if (!child(s)) ...[s, ...?children[s.sessionId]],
+      ],
+      _origin,
+    );
   }
 
   /// The last `session/list`, with the titles read since ([_readTitles]).
