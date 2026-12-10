@@ -181,10 +181,12 @@ class _AssistantMessageState extends State<AssistantMessage> {
     final actions = widget.showActions && !streaming && text.isNotEmpty;
     final reply = HoldLift(
       behavior: HitTestBehavior.opaque,
-      // A long press copies: no sheet, no quote/share/regenerate detour.
+      // A long press goes straight to picking text in this reply — the whole
+      // reply is in the sheet, and a passage chosen there can be quoted or
+      // copied — never a blind copy of everything.
       onLongPress: streaming || text.isEmpty
           ? null
-          : () => copyMessage(context, dshUiPlainText(text)),
+          : () => showSelectTextSheet(context, dshUiPlainText(text), markdown: true, onQuote: widget.onQuote),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
