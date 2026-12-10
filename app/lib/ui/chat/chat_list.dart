@@ -1296,14 +1296,15 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     }
   }
 
-  Future<void> _editPrompt(UserChatItem item) async {
+  /// 仅退回对话: withdraws this message and everything after it on the Host
+  /// (`/rewind-plugin @<seq> chat`, dsh-rewind-plugin), leaving the workspace
+  /// files alone. The Host answers by trimming the transcript, so the rows go
+  /// on their own.
+  Future<void> _rewindTo(UserChatItem item) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final compose = widget.onEditPrompt;
-    final outcome = await ref.read(chatProvider(widget.sessionId).notifier).forkBeforePrompt(item);
-    if (outcome == null || !mounted) return;
-    final attached = item.images.isNotEmpty || item.files.isNotEmpty;
-    _openFork(outcome, messenger, attached ? appL10n.chatOpenedInNewChatReattach : appL10n.chatOpenedInNewChat);
-    compose?.call(item.text);
+    final ok = await ref.read(chatProvider(widget.sessionId).notifier).rewindTo(item.seq);
+    if (!mounted || ok) return;
+    messenger?.showSnackBar(SnackBar(content: Text(appL10n.stateSendFailed)));
   }
 
   /// Switches to the fork; the toast offers the way back.
@@ -1403,7 +1404,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
         attachments: item.images.isEmpty && item.files.isEmpty
             ? null
             : SentAttachments.echoed(sessionId: widget.sessionId, images: item.images, files: item.files),
-        onEdit: widget.onEditPrompt == null ? null : () => _editPrompt(item),
+        onRewind: () => _rewindTo(item),
       ),
       PendingRow(:final prompt) => _pendingBubble(prompt),
       AssistantRow(:final item, :final showActions, :final footnote) => _reply(item, showActions, footnote),
