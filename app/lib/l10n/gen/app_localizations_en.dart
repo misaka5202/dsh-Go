@@ -3875,7 +3875,7 @@ class L10nEn extends L10n {
   String get chatSwitchToSteer => 'Steer instead';
 
   @override
-  String get chatWithdraw => 'Undo';
+  String get chatWithdraw => 'Edit this message and undo';
 
   @override
   String get chatContinuedInNewChat => 'Continued in a new chat';
