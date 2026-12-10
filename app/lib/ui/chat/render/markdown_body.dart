@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart' show DshRemoteException;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,6 +73,8 @@ class MarkdownBody extends StatefulWidget {
     this.streaming = false,
     this.reveal = false,
     this.selectable = true,
+    this.contextMenuBuilder,
+    this.onSelectionChanged,
     this.secondary = false,
     this.repairBareViews = false,
   });
@@ -86,6 +89,15 @@ class MarkdownBody extends StatefulWidget {
   /// life of this body: the tree stays and nothing moves when the reply finishes.
   final bool reveal;
   final bool selectable;
+
+  /// The selection toolbar for selectable text: the caller's own entries
+  /// (copy exactly what is selected, quote it, share) instead of the plain
+  /// one the platform shows.
+  final SelectableRegionContextMenuBuilder? contextMenuBuilder;
+
+  /// What is selected right now, for a caller that needs the passage rather
+  /// than the whole text (「引用」 of a chosen sentence).
+  final ValueChanged<SelectedContent?>? onSelectionChanged;
 
   /// 次级排版(思考过程):小一号、次级文字色,标题也不抢眼。
   final bool secondary;
@@ -694,7 +706,13 @@ class _MarkdownBodyState extends State<MarkdownBody> {
     // 表格、成块公式横向放不下时,两端淡出提示还能横滑。
     markdown = ScrollConfiguration(behavior: const EdgeFadeScrollBehavior(), child: markdown);
     if (widget.reveal) markdown = _RevealStreaming(streaming: widget.streaming, blocks: _blocks, child: markdown);
-    if (widget.selectable) markdown = SelectionArea(child: markdown);
+    if (widget.selectable) {
+      markdown = SelectionArea(
+        contextMenuBuilder: widget.contextMenuBuilder,
+        onSelectionChanged: widget.onSelectionChanged,
+        child: markdown,
+      );
+    }
     return MarkdownImageFont(
       size: body.fontSize!,
       child: MarkdownGalleryScope(child: markdown),
