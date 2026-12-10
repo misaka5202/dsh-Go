@@ -551,7 +551,9 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
       return null;
     }
     return DrawerScope(
-      sessions: cached.sessions,
+      // Cached rows carry the same rule: a subagent chat belongs to the
+      // agent team, never to 全部对话.
+      sessions: [for (final s in cached.sessions) if (!s.isSubagent && s.parentSessionId == null) s],
       bots: cached.bots,
       scoped: cached.scoped,
       readOnly: true,
@@ -565,7 +567,13 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
   final archived = registryCurrent && registry.ready ? registry.archivedSessionIds.toSet() : const <String>{};
   final inScope = [
     for (final s in all)
-      if (!archived.contains(s.sessionId) && (members == null || members.contains(s.sessionId))) s,
+      // A subagent session is a member of an agent team, not a conversation
+      // of its own: 全部对话 lists the people-level chats only.
+      if (!s.isSubagent &&
+          s.parentSessionId == null &&
+          !archived.contains(s.sessionId) &&
+          (members == null || members.contains(s.sessionId)))
+        s,
   ];
   final botOwned = ref.watch(dsBotOwnedSessionsProvider);
   final result = DrawerScope(
