@@ -162,9 +162,9 @@ void main() {
       expect(find.byTooltip('从这里分叉'), findsOneWidget);
     });
 
-    testWidgets('also in the long-press menu, with the same result', (tester) async {
+    testWidgets('also in the ⋯ menu, with the same result', (tester) async {
       final harness = await _pump(tester);
-      await tester.longPress(find.textContaining('多发了一次请求', findRichText: true).first);
+      await tester.tap(find.byTooltip('更多'));
       await pumpFrames(tester);
       await tester.tap(find.widgetWithText(SettingsTile, '重新回答'));
       await pumpFrames(tester);
@@ -172,7 +172,7 @@ void main() {
     });
   });
 
-  testWidgets('⋯ opens the same menu as a long-press', (tester) async {
+  testWidgets('⋯ opens the reply menu', (tester) async {
     await _pump(tester);
     await tester.tap(find.byTooltip('更多'));
     await pumpFrames(tester);
@@ -201,7 +201,7 @@ void main() {
 
     testWidgets('✕ drops the quote; a quote alone does not send', (tester) async {
       final harness = await _pump(tester);
-      await tester.longPress(find.textContaining('多发了一次请求', findRichText: true).first);
+      await tester.tap(find.byTooltip('更多'));
       await pumpFrames(tester);
       await tester.tap(find.widgetWithText(SettingsTile, '引用'));
       await pumpFrames(tester);
@@ -229,7 +229,7 @@ void main() {
       expect(_composerTexts(tester), contains('为什么？'));
     });
 
-    testWidgets('the sent message shows its quote; 编辑后重发 splits it back', (tester) async {
+    testWidgets('the sent message shows its quote; 编辑该内容并撤回 sends the rewind command', (tester) async {
       final quoted = _user(1, '> 第一次在 30 秒时超时\n\n那为什么会重试？');
       final harness = await _pump(tester, state: _state(prompt: quoted));
       expect(find.byType(BubbleQuote), findsOneWidget);
@@ -238,12 +238,11 @@ void main() {
 
       await tester.longPress(find.text('那为什么会重试？'));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑后重发'));
+      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
       await pumpFrames(tester);
-      expect(harness.controllers['s1']!.edited, [1]);
-      expect(_container(tester).read(currentSessionProvider), 'fork-session');
-      expect(_composerTexts(tester), contains('那为什么会重试？'));
-      expect(find.descendant(of: find.byType(QuoteChip), matching: find.text('第一次在 30 秒时超时')), findsOneWidget);
+      // Rewind drops the quote along with the turn: what goes back to the
+      // host is the command, not an edited copy of the text.
+      expect(harness.controllers['s1']!.sent, ['/rewind-plugin @1 chat']);
     });
   });
 
