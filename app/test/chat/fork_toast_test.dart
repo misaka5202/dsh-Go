@@ -1,4 +1,4 @@
-// After a fork (重新回答, 编辑后重发, 从这里分叉) the 「已在新对话中…」
+// After a fork (重新回答, 从这里分叉) the 「已在新对话中…」
 // toast with 返回原对话 floats above the composer — it neither covers it nor
 // pushes the layout — and goes away on its own.
 
@@ -99,20 +99,6 @@ void main() {
     await tester.tap(find.text('返回原对话'));
     await pumpFrames(tester);
     expect(_container(tester).read(currentSessionProvider), 's1');
-  });
-
-  testWidgets('编辑后重发: measured after the text went into the composer', (tester) async {
-    const prompt = '第一行：重试的间隔\n第二行：超时的设置\n第三行：日志里看到的';
-    await _pump(tester, prompt: prompt);
-    await tester.longPress(find.textContaining('第一行'));
-    await pumpFrames(tester);
-    await tester.tap(find.widgetWithText(SettingsTile, '编辑后重发'));
-    await pumpFrames(tester);
-
-    expect(_container(tester).read(currentSessionProvider), 'fork-session');
-    expect(find.text('已在新对话中打开'), findsOneWidget);
-    // The three lines grew the composer; the toast still clears it.
-    expect(_gap(tester), greaterThanOrEqualTo(composerToastGap - 0.5));
   });
 
   for (final brightness in Brightness.values) {
