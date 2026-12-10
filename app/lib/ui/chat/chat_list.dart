@@ -1296,15 +1296,21 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     }
   }
 
-  /// 仅退回对话: withdraws this message and everything after it on the Host
+  /// 编辑该内容并撤回: withdraws this message and everything after it on the Host
   /// (`/rewind-plugin @<seq> chat`, dsh-rewind-plugin), leaving the workspace
   /// files alone. The Host answers by trimming the transcript, so the rows go
   /// on their own.
   Future<void> _rewindTo(UserChatItem item) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final ok = await ref.read(chatProvider(widget.sessionId).notifier).rewindTo(item.seq);
-    if (!mounted || ok) return;
-    messenger?.showSnackBar(SnackBar(content: Text(appL10n.stateSendFailed)));
+    if (!mounted) return;
+    if (!ok) {
+      messenger?.showSnackBar(SnackBar(content: Text(appL10n.stateSendFailed)));
+      return;
+    }
+    // The turn is gone on the Host, so its text comes back into the composer
+    // for editing — the same hand-back the Host's own client does.
+    widget.onEditPrompt?.call(item.text);
   }
 
   /// Switches to the fork; the toast offers the way back.
