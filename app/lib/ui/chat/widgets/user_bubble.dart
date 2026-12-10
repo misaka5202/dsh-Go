@@ -19,7 +19,7 @@ import 'quote_chip.dart';
 /// 禁配:气泡底上只用主文字 / 次级文字;三级文字(4.32)与主色(4.22)
 /// 不过 AA。
 ///
-/// 长按气泡:复制 / 选择文字 / 编辑后重发([onEdit]),和回复同一个菜单。
+/// 长按气泡:复制 / 选择文字 / 退回到这里([onRewind],只退回对话)。
 ///
 /// 以引用块开头的消息(引用追问),引文画在气泡顶部([BubbleQuote]),
 /// 下面是正文;复制、选择文字、编辑拿到的仍是发出去的原文。
@@ -35,7 +35,7 @@ class UserBubble extends StatelessWidget {
     this.pendingLabel,
     this.pendingIcon = AppIcons.queued,
     this.pendingActions = const [],
-    this.onEdit,
+    this.onRewind,
   });
 
   final String text;
@@ -51,21 +51,26 @@ class UserBubble extends StatelessWidget {
   /// Small text actions after the pending label ("改为插话", "撤回").
   final List<(String, VoidCallback)> pendingActions;
 
-  /// "编辑后重发" in the long-press menu; null leaves it out (optimistic
-  /// bubbles: they have "撤回" instead).
-  final VoidCallback? onEdit;
+  /// "退回到这里" in the long-press menu: withdraws this message and
+  /// everything after it on the Host (files stay). Null leaves it out
+  /// (optimistic bubbles: they have "撤回" instead).
+  final VoidCallback? onRewind;
 
   /// What the bubble shows: a generation request without its header.
   String get _shown => GenerateHeader.parse(text)?.description ?? text;
 
   Future<void> _menu(BuildContext context) async {
-    final onEdit = this.onEdit;
+    final onRewind = this.onRewind;
     final action = await showMessageMenu(
       context,
       // 菜单顶部的预览也是显示,同样遮挡;预览会把 `**` 当粗体删掉,
       // 所以这里用 •。
       text: maskSecrets(_shown, mark: '•'),
-      actions: [MessageAction.copy, MessageAction.selectText, if (onEdit != null) MessageAction.edit],
+      actions: [
+        MessageAction.copy,
+        MessageAction.selectText,
+        if (onRewind != null) MessageAction.withdraw,
+      ],
     );
     if (!context.mounted || action == null) return;
     switch (action) {
@@ -73,9 +78,13 @@ class UserBubble extends StatelessWidget {
         await copyMessage(context, _shown);
       case MessageAction.selectText:
         await showSelectTextSheet(context, _shown);
-      case MessageAction.edit:
-        onEdit?.call();
-      case MessageAction.quote || MessageAction.share || MessageAction.regenerate || MessageAction.branch:
+      case MessageAction.withdraw:
+        onRewind?.call();
+      case MessageAction.quote ||
+          MessageAction.share ||
+          MessageAction.regenerate ||
+          MessageAction.branch ||
+          MessageAction.edit:
         break;
     }
   }
