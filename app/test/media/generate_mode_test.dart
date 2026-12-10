@@ -181,14 +181,14 @@ void main() {
     Future<void> editAndResend(WidgetTester tester, String shown) async {
       await tester.longPress(find.text(shown));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑后重发'));
+      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
       await pumpFrames(tester);
-      // The fork's own toast would hold the queue for a few seconds.
+      // The rewind's own notice would hold the queue for a few seconds.
       tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).clearSnackBars();
       await pumpFrames(tester);
     }
 
-    testWidgets('编辑后重发: the same header and description go again, byte for byte', (tester) async {
+    testWidgets('编辑该内容并撤回: the same header and description go again, byte for byte', (tester) async {
       final harness = await pumpSent(tester, sent);
       await editAndResend(tester, '一只猫\n\n  在窗台上');
       expect(find.descendant(of: _capsule, matching: find.text('图像 · 16:9 · 2 张')), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
       ]);
     });
 
-    testWidgets('where the host can\'t generate, 编辑后重发 keeps the whole message, header and all', (tester) async {
+    testWidgets('where the host can\'t generate, 编辑该内容并撤回 keeps the whole message, header and all', (tester) async {
       await pumpSent(tester, sent, catalog: testMediaCatalogWith(catalog: {...testCatalogMeta(), 'v': 2}));
       await editAndResend(tester, '一只猫\n\n  在窗台上');
       expect(_capsule, findsNothing);
