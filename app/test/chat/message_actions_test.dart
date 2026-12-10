@@ -322,7 +322,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('long-press menu: copy, select text, share, branch', (tester) async {
+    testWidgets('long press selects text; the ⋯ menu has copy, select, share, branch', (tester) async {
       final platform = _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
       await _pump(tester, harness);
@@ -330,8 +330,17 @@ void main() {
       harness.controllers['s1']!.emit(_conversation());
       await pumpFrames(tester);
 
+      // A long press goes straight to picking text in the reply: the sheet
+      // holds the whole reply in a SelectionArea, nothing is copied yet.
+      await tester.longPress(find.textContaining('多发了一次请求', findRichText: true).first);
+      await pumpFrames(tester);
+      expect(find.byType(SelectionArea), findsOneWidget);
+      expect(platform.copied, isEmpty);
+      Navigator.of(tester.element(find.byType(SelectionArea))).pop();
+      await pumpFrames(tester);
+
       Future<void> menu() async {
-        await tester.longPress(find.textContaining('多发了一次请求', findRichText: true).first);
+        await tester.tap(find.byTooltip('更多'));
         await pumpFrames(tester);
       }
 
@@ -341,7 +350,7 @@ void main() {
       }
       await tester.tap(find.widgetWithText(SettingsTile, '复制'));
       await pumpFrames(tester);
-      expect(platform.copied, ['是**超时重试**多发了一次请求。']);
+      expect(platform.copied.last, '是**超时重试**多发了一次请求。');
       expect(find.text('已复制'), findsOneWidget);
 
       // 分享: the share panel at this reply (its 文字 sends what the old
@@ -365,40 +374,35 @@ void main() {
   });
 
   group('prompt actions', () {
-    testWidgets('edit and resend: fork, switch, text back in the composer', (tester) async {
+    testWidgets('退回到这里 sends the rewind command for that turn', (tester) async {
       _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
       await _pump(tester, harness);
       await tester.enterText(find.byType(TextField), '原对话草稿');
       await tester.longPress(find.text('帮我看看测试为什么失败'));
       await pumpFrames(tester);
-      for (final label in ['复制', '选择文字', '编辑后重发']) {
+      for (final label in ['复制', '选择文字', '编辑该内容并撤回']) {
         expect(find.widgetWithText(SettingsTile, label), findsOneWidget);
       }
-      expect(find.widgetWithText(SettingsTile, '分享'), findsNothing);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑后重发'));
+      expect(find.widgetWithText(SettingsTile, '编辑后重发'), findsNothing);
+      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
       await pumpFrames(tester);
 
-      expect(harness.controllers['s1']!.edited, [1]);
-      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
-      expect(container.read(currentSessionProvider), 'fork-session');
-      expect(container.read(draftStoreProvider).drafts['s1']!.text, '原对话草稿');
-      expect(_composerTexts(tester), contains('帮我看看测试为什么失败'));
-      expect(find.text('已在新对话中打开'), findsOneWidget);
+      // The host's rewind plugin truncates the conversation to just before
+      // this turn and resends it as a new message.
+      expect(harness.controllers['s1']!.sent, ['/rewind-plugin @1 chat']);
     });
 
-    testWidgets('a failed fork stays put', (tester) async {
+    testWidgets('a host without the rewind plugin says the send failed', (tester) async {
       _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
       await _pump(tester, harness);
-      harness.controllers['s1']!.forkOutcome = null;
+      harness.controllers['s1']!.sendResult = Future.value(false);
       await tester.longPress(find.text('帮我看看测试为什么失败'));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑后重发'));
+      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
       await pumpFrames(tester);
-      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
-      expect(container.read(currentSessionProvider), 's1');
-      expect(_composerTexts(tester), isNot(contains('帮我看看测试为什么失败')));
+      expect(find.text('发送失败'), findsOneWidget);
     });
 
     testWidgets('a queued message offers copy and select only', (tester) async {
