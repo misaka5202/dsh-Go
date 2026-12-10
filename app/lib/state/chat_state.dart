@@ -1285,6 +1285,11 @@ class ChatController extends Notifier<ChatState> {
   /// an unsettled send keeps the old one) and before anything goes out, for a
   /// side channel keyed by that id (伙伴小屋's context). Its failure fails the
   /// send like any other; false drops the send quietly.
+  /// 仅退回对话: `/rewind-plugin @<seq> chat` asks the Host's rewind plugin to
+  /// withdraw [seq] and everything after it (files stay). A Host without the
+  /// plugin answers with an error, which [send] reports.
+  Future<bool> rewindTo(int seq) => send('/rewind-plugin @$seq chat');
+
   Future<bool> send(
     String text, {
     List<DraftAttachment> attachments = const [],
