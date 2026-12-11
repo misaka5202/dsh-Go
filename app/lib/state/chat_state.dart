@@ -1248,7 +1248,11 @@ class ChatController extends Notifier<ChatState> {
             },
           ),
     ];
-    return List.unmodifiable(placed.where((p) => !p.isEngineNote));
+    return List.unmodifiable(
+      // An engine command (the rewind plugin's) is not a message: it never
+      // sits in the chat as something waiting to be sent.
+      placed.where((p) => !p.isEngineNote && !isEngineCommandText(p.text)),
+    );
   }
 
   /// What waits in the inbox, in the order the agent takes it: every
