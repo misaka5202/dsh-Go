@@ -122,6 +122,9 @@ class FakeChatController extends ChatController {
   final models = <ModelSelection>[];
   bool answerSucceeds = true;
   Future<bool>? sendResult;
+  /// Rewind targets the screen asked the Host to cut to.
+  final rewinds = <int>[];
+  Future<bool>? rewindResult;
   var cancels = 0;
   var loadOlderCalls = 0;
 
@@ -147,6 +150,12 @@ class FakeChatController extends ChatController {
     sentAttachments.add(attachments);
     sentModes.add(mode);
     return await (sendResult ?? Future.value(true));
+  }
+
+  @override
+  Future<bool> rewindTo(int seq) async {
+    rewinds.add(seq);
+    return await (rewindResult ?? Future.value(true));
   }
 
   @override
