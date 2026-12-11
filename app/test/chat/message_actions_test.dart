@@ -388,16 +388,17 @@ void main() {
       await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
       await pumpFrames(tester);
 
-      // The host's rewind plugin truncates the conversation to just before
-      // this turn and resends it as a new message.
-      expect(harness.controllers['s1']!.sent, ['/rewind-plugin @1 chat']);
+      // The host's rewind plugin runs as a command: nothing is sent to the
+      // model, and the turn is cut at its own seq.
+      expect(harness.controllers['s1']!.rewinds, [1]);
+      expect(harness.controllers['s1']!.sent, isEmpty);
     });
 
     testWidgets('a host without the rewind plugin says the send failed', (tester) async {
       _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
       await _pump(tester, harness);
-      harness.controllers['s1']!.sendResult = Future.value(false);
+      harness.controllers['s1']!.rewindResult = Future.value(false);
       await tester.longPress(find.text('帮我看看测试为什么失败'));
       await pumpFrames(tester);
       await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
