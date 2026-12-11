@@ -156,6 +156,18 @@ final class NoticeChatItem extends ChatItem {
   String get key => 'n$seq';
 }
 
+/// Command names whose message is an engine instruction, not a prompt the
+/// person wrote: the rewind plugin's runs never show up in the transcript.
+const _engineCommandNames = {'rewind-plugin', 'rewind', 'undo'};
+
+/// Whether [text] is one of those engine commands (`/rewind-plugin @12 chat`).
+bool isEngineCommandText(String text) {
+  final trimmed = text.trimLeft();
+  if (!trimmed.startsWith('/')) return false;
+  final name = trimmed.substring(1).split(RegExp(r'\s+')).first;
+  return _engineCommandNames.contains(name);
+}
+
 class ChatTranscript {
   ChatTranscript({this.showSyntheticUserMessages = false});
 
@@ -163,6 +175,10 @@ class ChatTranscript {
   final bool showSyntheticUserMessages;
 
   final SplayTreeMap<int, SessionLogEvent> _log = SplayTreeMap();
+
+  /// Events a later `surfaceOp` replaced (a rewind marker): the log keeps
+  /// them, the transcript never shows them.
+  final Set<int> _shadowedSeqs = {};
   final Map<String, _Draft> _drafts = {};
   final Map<String, ApprovalRequest> _approvals = {};
   final Map<String, UserQuestionRequest> _questions = {};
@@ -265,6 +281,31 @@ class ChatTranscript {
     return goal;
   }
 
+  /// Records what a rewind marker replaced, so the rows it cut stay hidden
+  /// (the plugin appends a marker; it never deletes log events).
+  /// Returns whether the transcript has to be refolded.
+  bool _noteSurfaceOp(SessionLogEvent event) {
+    final raw = event.data['surfaceOp'];
+    if (raw is! Map) return false;
+    final op = asString(raw['op']);
+    if (op != 'replace') return false;
+    final start = asInt(raw['startSeq']);
+    final end = asInt(raw['endSeq']);
+    if (start != null && end != null) {
+      for (var seq = start; seq <= end; seq++) {
+        _shadowedSeqs.add(seq);
+      }
+    }
+    final replaced = event.data['sourceEventSeqs'];
+    if (replaced is List) {
+      for (final value in replaced) {
+        final seq = asInt(value);
+        if (seq != null) _shadowedSeqs.add(seq);
+      }
+    }
+    return _shadowedSeqs.isNotEmpty;
+  }
+
   void _logChanged({SessionLogEvent? appended}) {
     if (appended == null) {
       _completedTracePrefix = null;
@@ -319,8 +360,10 @@ class ChatTranscript {
         if (!event.isResync) hasMoreHistory = event.hasMore;
         _drafts.clear();
         _runningOverride = null;
+        _shadowedSeqs.clear();
         for (final e in event.events) {
           _log[e.seq] = e;
+          _noteSurfaceOp(e);
         }
         _recomputeTitle();
         final active = event.activeAttempt;
@@ -341,6 +384,13 @@ class ChatTranscript {
         final fresh = event.seq > cursor;
         _log[event.seq] = event;
         if (fresh) cursor = event.seq;
+        if (_noteSurfaceOp(event)) {
+          // Rows may vanish: refold the whole log rather than tail it.
+          _durableFold = null;
+          _durable = null;
+          _items = null;
+          _traces = null;
+        }
         switch (event) {
           case InboxSplicedEvent() when fresh:
             _spliceInbox(event);
@@ -435,7 +485,7 @@ class ChatTranscript {
   List<ChatItem> _build() {
     var fold = _durableFold;
     if (fold == null) {
-      fold = _DurableFold(showSyntheticUserMessages);
+      fold = _DurableFold(showSyntheticUserMessages, shadowed: _shadowedSeqs);
       for (final event in _log.values) {
         fold.apply(event);
       }
@@ -468,9 +518,12 @@ class ChatTranscript {
 // Folded prefix of the log, extended by strictly appended events. Tools stay global:
 // late results and approvals can still update a row from an ended turn.
 class _DurableFold {
-  _DurableFold(this.showSyntheticUserMessages);
+  _DurableFold(this.showSyntheticUserMessages, {this.shadowed});
 
   final bool showSyntheticUserMessages;
+
+  /// Replaced by a rewind marker: kept in the log, never rendered.
+  final Set<int>? shadowed;
   final items = <Object>[];
   final tools = <String, _ToolBuilder>{};
   final approvalCalls = <String, String>{};
@@ -500,6 +553,11 @@ class _DurableFold {
   }
 
   void apply(SessionLogEvent event) {
+    if (shadowed?.contains(event.seq) ?? false) return;
+    // A rewind marker carries no words of its own: the turn it replaced is
+    // gone, and the person's text goes back to the composer instead.
+    if (event is UserMessageEvent && event.data.containsKey('surfaceOp')) return;
+    if (event is UserMessageEvent && isEngineCommandText(event.message.text)) return;
     switch (event) {
       case UserMessageEvent(:final message):
         if (!event.isHumanPrompt && !showSyntheticUserMessages) break;
