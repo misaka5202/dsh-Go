@@ -1292,7 +1292,24 @@ class ChatController extends Notifier<ChatState> {
   /// 仅退回对话: `/rewind-plugin @<seq> chat` asks the Host's rewind plugin to
   /// withdraw [seq] and everything after it (files stay). A Host without the
   /// plugin answers with an error, which [send] reports.
-  Future<bool> rewindTo(int seq) => send('/rewind-plugin @$seq chat');
+  /// Drops everything from [seq] on with the rewind plugin's engine command.
+  ///
+  /// It goes through `commands/execute`, not `session/prompt`: the plugin runs
+  /// on the Host as a command, so no user message is created and the model
+  /// never answers it. The Host then appends the replace marker the transcript
+  /// folds away.
+  Future<bool> rewindTo(int seq) async {
+    final client = _client;
+    if (client == null || !_canControl) return false;
+    if (!await waitForSync()) return false;
+    if (!ref.mounted || !identical(client, _client)) return false;
+    try {
+      final result = await client.executeCommand(sessionId, '/rewind-plugin @$seq chat');
+      return result.success;
+    } on Object {
+      return false;
+    }
+  }
 
   Future<bool> send(
     String text, {
