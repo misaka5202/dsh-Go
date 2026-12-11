@@ -1311,6 +1311,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     // The turn is gone on the Host, so its text comes back into the composer
     // for editing — the same hand-back the Host's own client does.
     widget.onEditPrompt?.call(item.text);
+    messenger?.showSnackBar(SnackBar(content: Text(appL10n.chatWithdrawnEditable)));
   }
 
   /// Switches to the fork; the toast offers the way back.
