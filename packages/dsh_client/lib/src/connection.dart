@@ -164,7 +164,10 @@ class DshConnection {
     if (_ownsClient) {
       _http
         ..connectionTimeout = connectTimeout
-        ..idleTimeout = const Duration(seconds: 15)
+        // A busy host answers `session/list` in 15-90 s; a 15 s idle timeout
+        // killed the socket before the first byte and the UI reported
+        // "load failed". The request timeout below still bounds the call.
+        ..idleTimeout = const Duration(seconds: 120)
         ..autoUncompress = true;
     }
   }
