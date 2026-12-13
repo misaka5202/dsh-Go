@@ -106,6 +106,15 @@ class WorkspacesController extends Notifier<WorkspacesState> {
       },
     );
     ref.onDispose(() => unawaited(sub.cancel()));
+    // A host that never sends a baseline (DSH >= 0.3 dropped the frame) must
+    // not leave the registry loading forever: the drawer keys its scope off
+    // `ready`, so a stuck loader hides every session.
+    final watchdog = Timer(const Duration(seconds: 8), () {
+      if (r.mounted && !state.ready) {
+        state = state.copyWith(status: WorkspacesStatus.failed);
+      }
+    });
+    ref.onDispose(watchdog.cancel);
     return const WorkspacesState(status: WorkspacesStatus.loading);
   }
 
