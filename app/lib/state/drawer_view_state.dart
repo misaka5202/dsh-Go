@@ -537,7 +537,9 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
       ? ReadListStatus.offline
       : ReadListStatus.updating;
   final pending = ref.watch(workspaceFilterPendingProvider);
-  final workspaceKnown = prefs.selected == null || registryCurrent && registry.ready && workspace != null;
+  final workspaceKnown = prefs.selected == null ||
+      registry.status == WorkspacesStatus.failed ||
+      registryCurrent && registry.ready && workspace != null;
   if (!validSource || pending || !workspaceKnown || cache.origin(all) != null && !prefs.loaded) {
     final cached = cache.get<CachedSessions>(key);
     if (cached == null) return null;
