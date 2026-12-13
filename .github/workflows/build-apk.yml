@@ -7,6 +7,11 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'flutter build mode'
+        required: false
+        default: 'release'
   push:
     branches: ['fix/**']
 
@@ -48,13 +53,15 @@ jobs:
         run: flutter --version && java -version
       - name: Build the arm64 APK
         working-directory: app
+        env:
+          BUILD_MODE: ${{ github.event.inputs.mode || 'release' }}
         run: |
           set -euo pipefail
           flutter pub get --enforce-lockfile
           code=$(python3 ../tooling/build_number.py)
           for attempt in 1 2 3; do
-            echo "--- build attempt $attempt"
-            if flutter build apk --release --flavor arm64 --target-platform android-arm64 \
+            echo "--- build attempt $attempt ($BUILD_MODE)"
+            if flutter build apk --$BUILD_MODE --flavor arm64 --target-platform android-arm64 \
                  --build-name 1.0.16-fork --build-number "$code" \
                  --dart-define=DSH_APP_VERSION=1.0.16-fork+$code; then
               exit 0
