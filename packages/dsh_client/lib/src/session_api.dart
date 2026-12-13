@@ -327,7 +327,16 @@ class DshClient {
   /// and subagent sessions*. Filter archived ones with [watchWorkspaces].
   Future<List<SessionSummary>> listSessions() async {
     final read = tryBackgroundListRead(BackgroundListKind.sessions);
-    if (read != null) return (await read) as List<SessionSummary>;
+    if (read != null) {
+      try {
+        return (await read) as List<SessionSummary>;
+      } on Object {
+        // The worker isolate can fail on its own (transport, cleartext policy,
+        // timeout) while the main isolate reaches the Host fine. A failed
+        // worker used to take the whole drawer down with it, so fall through
+        // to the ordinary RPC instead of surfacing the error.
+      }
+    }
     final value = asMapOrEmpty(await rpc.call('session/list', {'_request': <String, Object?>{}}));
     return asListOrEmpty(value['items']).map(SessionSummary.fromJson).toList(growable: false);
   }
@@ -741,7 +750,13 @@ class DshClient {
   /// `session/modelCatalog`: providers, models, reasoning efforts, default.
   Future<ModelCatalog> listModels() async {
     final read = tryBackgroundListRead(BackgroundListKind.models);
-    if (read != null) return (await read) as ModelCatalog;
+    if (read != null) {
+      try {
+        return (await read) as ModelCatalog;
+      } on Object {
+        // Same worker-isolate fallthrough as listSessions.
+      }
+    }
     try {
       return ModelCatalog.fromJson(await rpc.call('session/modelCatalog'));
     } on Object {
