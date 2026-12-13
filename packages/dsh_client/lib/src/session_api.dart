@@ -742,7 +742,14 @@ class DshClient {
   Future<ModelCatalog> listModels() async {
     final read = tryBackgroundListRead(BackgroundListKind.models);
     if (read != null) return (await read) as ModelCatalog;
-    return ModelCatalog.fromJson(await rpc.call('session/modelCatalog'));
+    try {
+      return ModelCatalog.fromJson(await rpc.call('session/modelCatalog'));
+    } on Object {
+      // DSH 0.3 dropped the per-session route; the same document moved to
+      // `models/catalog`, which takes no arguments. Without this fallback the
+      // 404 fails the catalog and the session drawer reports "load failed".
+      return ModelCatalog.fromJson(await rpc.call('models/catalog', const {}));
+    }
   }
 
   /// Switch this session's model, retaining the selection-only API.
