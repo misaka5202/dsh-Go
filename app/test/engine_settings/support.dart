@@ -388,10 +388,16 @@ HostConnection fakeConnection(DshClient client, {bool local = true}) => HostConn
 );
 
 /// What the engine settings pages need, with [host] as the active engine.
+class _ActivePluginList extends PluginListActivation {
+  @override
+  bool build() => true;
+}
+
 List<Override> engineOverrides(DshClient? client, {bool local = true, AppSettings? settings}) => [
   activeConnectionProvider.overrideWithValue(AsyncData(client == null ? null : fakeConnection(client, local: local))),
   localSafeModeProvider.overrideWithValue(false),
   settingsProvider.overrideWith(() => FakeSettings(settings ?? const AppSettings(loaded: true))),
+  pluginListActiveProvider.overrideWith(_ActivePluginList.new),
   // Live engine settings, not the read-list display cache: its identity
   // would read the local runtime, which these pages do not fake.
   readListIdentityProvider.overrideWithValue(null),

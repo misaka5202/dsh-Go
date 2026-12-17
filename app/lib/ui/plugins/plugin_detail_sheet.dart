@@ -33,6 +33,8 @@ import 'seats/plugin_web_places.dart';
 /// Market entry detail and the install confirmation: what it is, where it
 /// comes from, the trust warning, live progress and the one primary action.
 Future<void> showMarketPluginSheet(BuildContext context, MarketEntry entry) {
+  final ref = ProviderScope.containerOf(context, listen: false);
+  if (!ref.read(pluginListActiveProvider)) ref.read(pluginListActiveProvider.notifier).activate();
   final ownerRoute = ModalRoute.of(context);
   return showAppSheet<void>(
     context,
@@ -45,6 +47,8 @@ Future<void> showMarketPluginSheet(BuildContext context, MarketEntry entry) {
 
 /// Installed bundle detail: switch, components, problems, remove.
 Future<void> showBundleSheet(BuildContext context, PluginBundle bundle) {
+  final ref = ProviderScope.containerOf(context, listen: false);
+  if (!ref.read(pluginListActiveProvider)) ref.read(pluginListActiveProvider.notifier).activate();
   final ownerRoute = ModalRoute.of(context);
   return showAppSheet<void>(
     context,

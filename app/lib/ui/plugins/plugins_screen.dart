@@ -39,6 +39,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   @override
   void initState() {
     super.initState();
+    activatePluginListAfterFrame(ref);
     // A list read earlier (the chat page keeps it) may miss what was added
     // since, in the terminal or by the agent: read it again, quietly.
     if (ref.read(installedPluginsProvider).hasValue) {

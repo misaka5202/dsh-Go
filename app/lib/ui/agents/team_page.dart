@@ -53,6 +53,12 @@ class _TeamPageState extends ConsumerState<TeamPage> {
   _TeamTab _tab = _TeamTab.members;
   bool _enabling = false;
 
+  @override
+  void initState() {
+    super.initState();
+    activatePluginListAfterFrame(ref);
+  }
+
   Future<void> _enable(PluginBundle bundle) async {
     setState(() => _enabling = true);
     await togglePluginBundle(context, bundle, true);

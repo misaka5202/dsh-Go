@@ -37,6 +37,7 @@ class CommunityPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    activatePluginListAfterFrame(ref);
     final community = ref.watch(communityProvider);
     final feed = community.value?.feed;
     final children = <Widget>[_Overview(onOpenForum: onOpenForum, tagline: feed?.tagline)];

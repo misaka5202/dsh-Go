@@ -134,6 +134,11 @@ class _SelectedHost extends ActiveHostController {
 /// test overrides `activeHostProvider` itself (a provider is overridden once).
 /// [official]: the official market (default: not published yet, empty);
 /// [npmIntegrity]: what npm reports (default: no answer).
+class _ActivePluginList extends PluginListActivation {
+  @override
+  bool build() => true;
+}
+
 List<Override> pluginOverrides(
   HostConnection? host, {
   Map<String, Object?>? index,
@@ -141,9 +146,11 @@ List<Override> pluginOverrides(
   NpmIntegrityReader? npmIntegrity,
   bool safeMode = false,
   bool selectHost = true,
+  bool activatePluginList = true,
 }) => [
   if (selectHost) activeHostProvider.overrideWith(() => _SelectedHost(host)),
   activeConnectionProvider.overrideWithValue(AsyncData(host)),
+  if (activatePluginList) pluginListActiveProvider.overrideWith(_ActivePluginList.new),
   // These existing tests exercise live plugin authority, not a platform root
   // or credential identity. Dedicated read_list_* tests cover cache admission.
   readListIdentityProvider.overrideWithValue(null),

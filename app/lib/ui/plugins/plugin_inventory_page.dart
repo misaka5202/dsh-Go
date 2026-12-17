@@ -13,7 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/plugin_config/plugin_config_state.dart';
-import '../../state/plugins_state.dart' show installedPluginsProvider;
+import '../../state/plugins_state.dart' show activatePluginListAfterFrame, installedPluginsProvider;
 import '../../state/voice_scribe_settings.dart';
 import '../common/app_sheet.dart';
 import '../common/capsule_chip.dart';
@@ -90,6 +90,12 @@ class PluginInventoryPage extends ConsumerStatefulWidget {
 }
 
 class _PluginInventoryPageState extends ConsumerState<PluginInventoryPage> {
+  @override
+  void initState() {
+    super.initState();
+    activatePluginListAfterFrame(ref);
+  }
+
   final _search = TextEditingController();
   Timer? _debounce;
   String _query = '';

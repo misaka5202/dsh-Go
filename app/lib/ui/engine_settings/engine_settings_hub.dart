@@ -34,6 +34,7 @@ class EngineSettingsHubPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    activatePluginListAfterFrame(ref);
     final async = ref.watch(engineSettingsProvider);
     final settings = async.value;
     String? number(String ns, String key) {

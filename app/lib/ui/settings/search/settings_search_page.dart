@@ -154,6 +154,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    activatePluginListAfterFrame(ref);
     final query = _field.text;
     final extra = ref.watch(_pluginSpotsProvider);
     final hits = query.trim().isEmpty

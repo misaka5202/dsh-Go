@@ -151,8 +151,11 @@ final chatSheetPagesProvider = Provider.autoDispose.family<List<SeatItem>, Strin
   return [...tabs.visible, ...views.visible];
 });
 
-Future<void> showChatPluginsSheet(BuildContext context, {required String sessionId}) =>
-    showAppSheet<void>(context, isScrollControlled: true, builder: (_) => ChatPluginsSheet(sessionId: sessionId));
+Future<void> showChatPluginsSheet(BuildContext context, {required String sessionId}) {
+  final ref = ProviderScope.containerOf(context, listen: false);
+  if (!ref.read(pluginListActiveProvider)) ref.read(pluginListActiveProvider.notifier).activate();
+  return showAppSheet<void>(context, isScrollControlled: true, builder: (_) => ChatPluginsSheet(sessionId: sessionId));
+}
 
 class ChatPluginsSheet extends ConsumerWidget {
   const ChatPluginsSheet({super.key, required this.sessionId});

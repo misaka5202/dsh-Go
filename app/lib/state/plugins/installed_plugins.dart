@@ -117,6 +117,30 @@ class PendingPluginRemoval {
 
 /// `pluginManager/listBundles` of the active host; refreshed on
 /// `plugin-manager/changed`. Null while disconnected.
+/// Whether a plugin UI has been opened in this app run. The bundle list is
+/// read only after that; chat and workspace screens never pay for it.
+class PluginListActivation extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void activate() => state = true;
+}
+
+final pluginListActiveProvider = NotifierProvider<PluginListActivation, bool>(PluginListActivation.new);
+
+void activatePluginList(WidgetRef ref) {
+  if (!ref.read(pluginListActiveProvider)) ref.read(pluginListActiveProvider.notifier).activate();
+}
+
+/// Marks the plugin list wanted after the frame (build cannot change state).
+void activatePluginListAfterFrame(WidgetRef ref) {
+  if (ref.read(pluginListActiveProvider)) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!ref.context.mounted) return;
+    if (!ref.read(pluginListActiveProvider)) ref.read(pluginListActiveProvider.notifier).activate();
+  });
+}
+
 class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
   DshClient? _client;
   int _loadSeq = 0;
@@ -271,6 +295,10 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
   @override
   Future<List<PluginBundle>?> build() async {
     final r = ref;
+    if (!r.watch(pluginListActiveProvider)) {
+      _buildRead = null;
+      return null;
+    }
     // Provider rebuild means the previous owner lease ended. No deferred work
     // is persisted across app exit or a new Host connection.
     for (final pending in _removals.values.toList()) {
@@ -353,6 +381,7 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
 
   /// Re-reads the list; keeps the old one (and rethrows) on failure.
   Future<void> refresh() async {
+    if (!ref.read(pluginListActiveProvider)) return;
     final r = ref;
     final client = _client;
     if (client == null) return;

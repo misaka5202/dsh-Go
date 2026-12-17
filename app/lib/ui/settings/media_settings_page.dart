@@ -33,6 +33,7 @@ class MediaSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    activatePluginListAfterFrame(ref);
     final namespaces = ref.watch(engineSettingsProvider.select((s) => s.value?.namespaces));
     final ns =
         (namespaces == null ? null : mediaNamespacesOf(namespaces).firstOrNull) ??
