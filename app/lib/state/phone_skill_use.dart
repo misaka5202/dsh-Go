@@ -16,7 +16,7 @@ class PhoneSkillUseOrigin {
 
   static PhoneSkillUseOrigin? capture(ProviderContainer container, String sessionId) {
     final active = container.read(activeConnectionProvider);
-    final local = container.read(localConnectionProvider);
+    final local = container.read(activeConnectionProvider);
     if (container.read(activeHostProvider) != HostRef.local || active.isLoading || active.hasError ||
         local.isLoading || local.hasError || active.value?.isLocal != true || local.value?.isLocal != true ||
         container.read(currentSessionProvider) != sessionId) {

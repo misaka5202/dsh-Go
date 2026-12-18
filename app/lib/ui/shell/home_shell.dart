@@ -19,7 +19,6 @@ import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../bots/bot_alerts.dart';
 import '../chat/chat_screen.dart';
 import '../chat/composer_toast.dart' show composerToastGap;
-import '../engine/engine_screen.dart';
 import '../features/all_features_page.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
@@ -30,17 +29,14 @@ import '../pets/pet_settings_page.dart';
 import '../phone/phone_stop_watcher.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/remote_screen.dart';
-import '../safe_mode/safe_mode_notice_listener.dart';
 import '../session/session_detail_page.dart';
 import '../settings/search/settings_search_page.dart';
 import '../settings/settings_screen.dart';
 import '../share_code/share_code_host.dart';
-import '../tavern/tavern_intake.dart';
 import '../star/star_prompt_host.dart';
 import '../theme/theme.dart';
-import '../update/update_launch_check.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
-import '../web/local_web_screen.dart';
+import '../web/web_home.dart';
 import 'adaptive/adaptive_layout.dart';
 import 'adaptive/adaptive_rail.dart';
 import 'adaptive/adaptive_scaffold.dart';
@@ -228,10 +224,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
 
   void _openDestination(DrawerDestination destination) {
     final page = switch (destination) {
-      DrawerDestination.web => const LocalWebScreen(),
+      DrawerDestination.web => const WebHome(),
       DrawerDestination.remote => const RemoteScreen(),
       DrawerDestination.plugins => const PluginsScreen(),
-      DrawerDestination.engine => const EngineScreen(),
+      DrawerDestination.engine => const SettingsScreen(),
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
@@ -305,8 +301,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final chat = widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
     // The floating pet outside the app hears every pet state.
     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
-    return SafeModeNoticeListener(
-      child: PhoneStopWatcher(
+    return PhoneStopWatcher(
         child: PopScope(
           canPop: !_open && !_quickPanelOpen && !(selecting && sidebar),
           onPopInvokedWithResult: (didPop, _) {
@@ -339,8 +334,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                       ChatAlertHost(onReveal: _revealChat),
                       // Background running cut off by the phone: one line under the header (draws nothing here).
                       const BackgroundNetHost(),
-                      // Daily update check + install resume (draws nothing).
-                      const UpdateLaunchCheck(),
                       // The voice model chosen during setup: download, resume, ready / failed notices (draws nothing).
                       const VoiceModelHost(),
                       // 公测版: once in a while, an invitation to star the project (draws nothing).
@@ -349,8 +342,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                       const LinkHost(),
                       // Share codes (分享码): registers its links and files with the router.
                       const ShareCodeHost(),
-                      // Character cards opened with the app: into 酒馆.
-                      const TavernIntakeHost(),
                       // Share sheet, launcher shortcuts, the tile: into the chat (draws nothing).
                       SystemEntryHost(onReveal: _revealChat),
                       // Forum links (sign-in return, topics): registers them with the router.
@@ -441,8 +432,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 

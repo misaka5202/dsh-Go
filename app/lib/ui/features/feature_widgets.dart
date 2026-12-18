@@ -62,7 +62,7 @@ class FeatureOffline extends ConsumerWidget {
         return FeatureMessage(
           icon: AppIcons.error,
           title: l10n.commonEngineUnreachable,
-          action: (l10n.commonRetry, () => ref.invalidate(localConnectionProvider)),
+          action: (l10n.commonRetry, () => ref.invalidate(activeConnectionProvider)),
         );
       }
       final status = ref.watch(hostLinkStatusProvider(host)).value ?? HostLinkStatus.idle;

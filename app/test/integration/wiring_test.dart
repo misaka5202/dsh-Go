@@ -9,7 +9,6 @@
 //
 //   flutter test --update-goldens test/integration
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/ui/share/share_panel.dart';
 import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/bots_state.dart';
@@ -43,7 +42,7 @@ import '../chat/support/harness.dart' show ChatHarness, loadTestFonts, pumpFrame
 import '../chat/support/run_info_fixture.dart';
 import '../chat/support/sample_chat.dart';
 import '../shell/golden_harness.dart'
-    show FakeCurrentSession, FakeRuntime, FakeSessions, goldenBoth, runningStatus, sampleSessions;
+    show FakeCurrentSession, FakeSessions, goldenBoth, sampleSessions;
 
 // ── DS Bot fakes ──────────────────────────────────────────────────────────────
 
@@ -63,7 +62,6 @@ class _Inbox extends DsBotInboxController {
 
 /// The drawer over a stand-in chat, with s3 and s5 belonging to DS Bot.
 List<Override> _drawerOverrides({int unread = 3, Set<String>? owned, bool installed = true}) => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   sessionsProvider.overrideWith(() => FakeSessions(sampleSessions())),
   currentSessionProvider.overrideWith(() => FakeCurrentSession('s2')),
   dsBotProvider.overrideWith(installed ? _ReadyBot.new : _MissingBot.new),

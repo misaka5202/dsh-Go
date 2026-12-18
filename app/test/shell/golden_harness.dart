@@ -1,9 +1,6 @@
 // Shared setup for the shell golden tests: real fonts, fake providers, a phone-sized
 // surface and a helper that renders one screen in light and dark.
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -28,26 +25,6 @@ Future<void> loadGoldenFonts() => loadTestFonts();
 
 // ── Fakes ────────────────────────────────────────────────────────────────────
 
-class FakeRuntime extends LocalRuntimeController {
-  FakeRuntime(this.initial);
-
-  final LocalRuntimeState initial;
-
-  @override
-  LocalRuntimeState build() => initial;
-
-  @override
-  Future<void> install() async {}
-
-  @override
-  Future<void> start() async {}
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> reset() async {}
-}
 
 class FakeSettings extends SettingsController {
   FakeSettings(this.initial);
@@ -101,11 +78,6 @@ class FakeSessions extends SessionsController {
   Future<List<SessionSummary>> build() async => sessions;
 }
 
-class FakeConnection extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => null;
-}
-
 class FakeCurrentSession extends CurrentSessionController {
   FakeCurrentSession(this.initial);
 
@@ -117,33 +89,7 @@ class FakeCurrentSession extends CurrentSessionController {
 
 // ── Sample data ──────────────────────────────────────────────────────────────
 
-const runningStatus = RuntimeStatus(
-  phase: RuntimePhase.running,
-  abi: 'arm64-v8a',
-  bundledVersion: 'r1-dsh0.2.0-rc.2-node24.22.1-ubuntu24.04.5-a45b1e8964a3',
-  installedVersion: 'r1-dsh0.2.0-rc.2-node24.22.1-ubuntu24.04.5-a45b1e8964a3',
-  dshVersion: '0.2.0-rc.2',
-  nodeVersion: '24.22.1',
-  baseUrl: 'http://127.0.0.1:3080',
-  token: 'golden-token',
-);
 
-const sampleLogs = [
-  '[dsh-app] unpacking runtime r1-dsh0.2.0-rc.2-node24.22.1-ubuntu24.04.5-a45b1e8964a3 (arm64-v8a)',
-  '[dsh-app] runtime ready in 41s',
-  'dsh web: http://127.0.0.1:3080/?token=•••',
-  '\x1B[2m[gateway]\x1B[0m listening on 127.0.0.1:3080',
-  '[gateway] session store: /root/.dsh/sessions (12 sessions)',
-  '[dsh-app] DSH is listening at http://127.0.0.1:3080',
-  '[agent] model deepseek-v4-pro · thinking: medium',
-  '[agent] turn started · session 01JB7Q…',
-  '[tool] bash: flutter test test/auth --reporter compact',
-  '[tool] bash exited 0 in 8.2s',
-  '[agent] turn finished · 2,431 tokens',
-  '[gateway] warn: client 2 disconnected (code 1001)',
-  '[agent] turn started · session 01JB7R…',
-  '[tool] edit: lib/auth/login_controller.dart (+18 −4)',
-];
 
 SessionSummary _session(String id, String title, DateTime at, {bool running = false}) => SessionSummary(
   sessionId: id,
@@ -199,7 +145,6 @@ Widget goldenApp({
 }) {
   return ProviderScope(
     overrides: [
-      localConnectionProvider.overrideWith(FakeConnection.new),
       onboardingPrefsProvider.overrideWith(() => prefs == null ? FakeOnboardingPrefs() : FakeOnboardingPrefs(prefs)),
       accountWalletBalanceProvider.overrideWithValue(null),
       drawerClockProvider.overrideWithValue(() => sampleNow),

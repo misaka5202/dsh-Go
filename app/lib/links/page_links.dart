@@ -15,8 +15,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../ui/companion/companion_page.dart';
 import '../ui/features/feature_catalog.dart';
+import '../ui/companion/companion_page.dart';
 import '../ui/settings/index/settings_pages.dart';
 import 'app_links.dart';
 
@@ -32,8 +32,6 @@ const catalogPageLinks = <String>{'schedules', 'cordis', 'agent-team', 'forum', 
 /// 伙伴小屋: the home-screen widget opens it (android companion/CompanionWidget.kt).
 const companionPageLink = 'companion';
 
-/// 酒馆 (role play): main.dart registers its page ([registerPageLink]).
-const tavernPageLink = 'tavern';
 
 /// Pages the entry point adds, by id: pages under ui/ that this file may not
 /// import itself (docs/architecture.md, 目录).
@@ -65,8 +63,8 @@ String? pageLinkId(Uri uri) {
 /// The page for [id] ([pageLinkIds]); [sessionId] is the conversation open in
 /// the chat, as 全部功能 passes it.
 Widget? pageForId(String id, String? sessionId) {
-  if (settingsPageForLink(id, sessionId: sessionId) case final page?) return page;
   if (id == companionPageLink) return const CompanionPage();
+  if (settingsPageForLink(id, sessionId: sessionId) case final page?) return page;
   if (_registeredPages[id] case final page?) return page();
   if (!catalogPageLinks.contains(id)) return null;
   for (final section in featureSections) {

@@ -211,7 +211,7 @@ void main() {
     expect(canStageFiles(connection, HostRef.local), isTrue);
     expect(canStageFiles(null, HostRef.local), isTrue);
     expect(canStageFiles(null, const HostRef.ssh('a')), isTrue);
-    expect(canStageFiles(null, const HostRef.relay('r')), isFalse);
+    expect(canStageFiles(null, const HostRef.ssh('r')), isFalse);
   });
 
   group('inbox', () {

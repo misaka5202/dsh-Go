@@ -5,7 +5,6 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/pets/pet_overlay_actions.dart';
 import 'package:dsh_app/ui/shell/drawer/drawer_filter_bar.dart';
 import 'package:flutter/services.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -67,9 +66,6 @@ Future<(ProviderContainer, DrawerView)> _start(WidgetTester tester, {required bo
       brightness: Brightness.light,
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-        ),
         settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, phoneStorage: true))),
         workspacePrefsProvider.overrideWith(() => FixedWorkspacePrefs(const WorkspacePrefs(loaded: true))),
         currentSessionProvider.overrideWith(() => FakeCurrentSession(null)),

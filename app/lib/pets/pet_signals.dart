@@ -429,7 +429,7 @@ class PetRunsController extends Notifier<List<PetRun>> {
       }
       _hosts.clear();
     });
-    ref.listen(localConnectionProvider, (_, next) => _attach(HostRef.local, next.value), fireImmediately: true);
+    ref.listen(activeConnectionProvider, (_, next) => _attach(HostRef.local, next.value), fireImmediately: true);
     ref.listen(activeConnectionProvider, (_, next) {
       final conn = next.value;
       final host = conn == null || conn.isLocal ? null : ref.read(activeHostProvider);

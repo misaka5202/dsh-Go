@@ -127,7 +127,6 @@ List<Override> listOverrides(
   activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
   switchIdentityProvider.overrideWith(() => SwitchIdentity(identity ?? ReadListIdentity.of(['profile-a']))),
   readListIdentityProvider.overrideWith((ref) => ref.watch(switchIdentityProvider)),
-  localSafeModeProvider.overrideWithValue(false),
   workspacesProvider.overrideWith(() => workspaces ?? SwitchWorkspaces()),
   workspacePrefsProvider.overrideWith(() => prefs ?? SwitchWorkspacePrefs()),
   dsBotOwnedSessionsProvider.overrideWithValue(const {}),

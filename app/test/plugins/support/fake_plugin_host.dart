@@ -125,7 +125,6 @@ class _SelectedHost extends ActiveHostController {
   @override
   HostRef build() => switch (host?.kind) {
     HostKind.ssh => HostRef.ssh(host!.hostId!),
-    HostKind.relay => HostRef.relay(host!.hostId!),
     _ => HostRef.local,
   };
 }
@@ -154,7 +153,6 @@ List<Override> pluginOverrides(
   // These existing tests exercise live plugin authority, not a platform root
   // or credential identity. Dedicated read_list_* tests cover cache admission.
   readListIdentityProvider.overrideWithValue(null),
-  localSafeModeProvider.overrideWithValue(safeMode),
   marketIndexFetcherProvider.overrideWithValue((url) async => parseMarketIndex(index ?? sampleIndex, url)),
   officialMarketFetcherProvider.overrideWithValue(official ?? () async => emptyOfficialMarket),
   npmIntegrityProvider.overrideWithValue(npmIntegrity ?? (_, _) async => null),

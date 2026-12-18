@@ -170,13 +170,6 @@ class _Rig {
   }
 }
 
-class _LocalConnection extends LocalConnectionController {
-  _LocalConnection(this.connection);
-  final HostConnection connection;
-  @override
-  Future<HostConnection?> build() async => connection;
-}
-
 void main() {
   for (final stage in ['menu', 'success', 'failure', 'same-host']) {
     testWidgets('real Host selection cannot revive a new-draft attachment at $stage', (tester) async {
@@ -197,8 +190,7 @@ void main() {
           const ChatScreen(),
           overrides: [
             for (final override in ui.overrides)
-              if (override.origin != activeConnectionProvider && override.origin != localConnectionProvider) override,
-            localConnectionProvider.overrideWith(() => _LocalConnection(connection)),
+              if (override.origin != activeConnectionProvider && override.origin != activeConnectionProvider) override,
           ],
         ),
       );
@@ -215,7 +207,7 @@ void main() {
         expect(picker.calls, ['files']);
       }
       final host = container.read(activeHostProvider.notifier);
-      if (stage != 'same-host') host.select(const HostRef.relay('synthetic-unused-host'));
+      if (stage != 'same-host') host.select(const HostRef.ssh('synthetic-unused-host'));
       host.select(HostRef.local);
       expect(container.read(currentSessionProvider), isNull);
       if (stage == 'menu') {

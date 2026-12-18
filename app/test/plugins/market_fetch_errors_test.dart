@@ -99,7 +99,6 @@ void main() {
         const PluginsScreen(initialTab: PluginsTab.market),
         overrides: [
           activeConnectionProvider.overrideWithValue(AsyncData(fakeHost(client))),
-          localSafeModeProvider.overrideWithValue(false),
           marketIndexFetcherProvider.overrideWithValue((url) async {
             attempts++;
             return HttpOverrides.runZoned(

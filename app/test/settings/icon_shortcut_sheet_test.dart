@@ -8,8 +8,6 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/app_icon_state.dart';
 import 'package:dsh_app/state/icon_shortcut_state.dart';
 import 'package:dsh_app/ui/settings/appearance/icon_shortcut_sheet.dart';
@@ -45,18 +43,6 @@ class _Channel extends IconShortcutChannel {
   }
 }
 
-class _Bridge extends RuntimeBridge {
-  _Bridge(this.asked, this.answer);
-
-  final List<String> asked;
-  final String? answer;
-
-  @override
-  Future<String?> openVendorSettings(String vendorSwitch) async {
-    asked.add(vendorSwitch);
-    return answer;
-  }
-}
 
 class _Launcher extends LauncherIconChannel {
   const _Launcher();
@@ -118,7 +104,7 @@ void main() {
     test('the maker\'s own permission page (popup in the ACCESS table), else nothing opened', () async {
       final asked = <String>[];
       final container = ProviderContainer(
-        overrides: [runtimeBridgeProvider.overrideWithValue(_Bridge(asked, 'vendor'))],
+        overrides: [],
       );
       addTearDown(container.dispose);
       expect(await container.read(iconShortcutChannelProvider).openAppSettings(), isTrue);

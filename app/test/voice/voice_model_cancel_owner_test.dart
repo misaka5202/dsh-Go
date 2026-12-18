@@ -16,13 +16,6 @@ import 'voice_model_assets_test.dart' show rc2Lock;
 // The default carrier still uses Dart's real sockets under Flutter's binding.
 class _RealHttp extends HttpOverrides {}
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, isLocal: true);
-}
-
 class _Files implements VoiceModelPlatform {
   _Files(this.root);
   final Directory root;
@@ -152,7 +145,6 @@ class _Rig {
     client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:${host.server.port}'), httpClient: http));
     container = ProviderContainer(
       overrides: [
-        localConnectionProvider.overrideWith(() => _Local(client)),
         voiceModelPlatformProvider.overrideWithValue(platform),
       ],
     );
@@ -177,7 +169,7 @@ class _Rig {
   static Future<_Rig> open({String phase = 'loading'}) async {
     final rig = _Rig(await Directory.systemTemp.createTemp('voice-cancel-owner-'), await _Host.start(phase: phase));
     addTearDown(rig.close);
-    await rig.container.read(localConnectionProvider.future);
+    rig.container.read(activeConnectionProvider);
     await rig.controller.refresh();
     return rig;
   }

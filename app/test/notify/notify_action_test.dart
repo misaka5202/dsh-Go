@@ -51,13 +51,6 @@ class _Client extends DshClient {
   }
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.connection);
-  final HostConnection? connection;
-  @override
-  Future<HostConnection?> build() async => connection;
-}
-
 void main() {
   late _Client localClient;
   late _Client remoteClient;
@@ -86,7 +79,6 @@ void main() {
       ..sessions = [session('r1')]
       ..approvalCalls['call-1'] = const ToolCallPart(id: 'call-1', name: 'bash', arguments: '{"command":"echo ready"}');
     channel = FakeNotifyChannel();
-    final localConnection = HostConnection(client: localClient, label: '本机', isLocal: true);
     final remoteConnection = HostConnection(
       client: remoteClient,
       label: '远程',
@@ -99,7 +91,6 @@ void main() {
         notifyChannelProvider.overrideWithValue(channel),
         alertSourceFactoryProvider.overrideWithValue((connection) => connection.isLocal ? local : remote),
         alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-        localConnectionProvider.overrideWith(() => _Local(localConnection)),
         activeConnectionProvider.overrideWithValue(AsyncData(remoteConnection)),
       ],
     );

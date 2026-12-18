@@ -5,7 +5,6 @@
 //
 //   flutter test test/drawer/drawer_geometry_test.dart
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/session_attention_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -52,9 +51,6 @@ Future<ProviderContainer> _pump(
       brightness: Brightness.light,
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-        ),
         sessionsProvider.overrideWith(() => FakeSessions(sessions ?? sampleSessions())),
         currentSessionProvider.overrideWith(() => FakeCurrentSession('s2')),
         pendingInteractionsProvider.overrideWith(() => FixedPending(pending)),

@@ -35,14 +35,6 @@ class _NoFormatPlugins extends InstalledPluginsController {
   Future<List<PluginBundle>?> build() async => const [];
 }
 
-class _RuntimeSpy extends StaticRuntime {
-  var stops = 0;
-  @override
-  Future<void> stop() async {
-    stops++;
-  }
-}
-
 List<String> _writes(SyncHarness h) => h.methods
     .where((method) => const ['session/cancel', 'session/updateQueue', 'session/prompt'].contains(method))
     .toList();
@@ -58,14 +50,13 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
 
 Future<SyncHarness> _start(
   WidgetTester tester, {
-  required _RuntimeSpy runtime,
   String? phase,
   bool newSession = false,
   bool initialSnapshot = true,
 }) async {
   usePhoneView(tester);
   mockClipboard(tester);
-  final ui = ChatHarness(session: newSession ? null : 'S', created: 'S', runtime: () => runtime);
+  final ui = ChatHarness(session: newSession ? null : 'S', created: 'S');
   late SyncHarness h;
   await tester.runAsync(
     () => HttpOverrides.runWithHttpOverrides(() async {
@@ -105,8 +96,7 @@ void main() {
     (phase: 'terminal-follow-error', input: 'double-escape'),
   ]) {
     testWidgets('ordinary ${scenario.input} is disabled while ${scenario.phase}', (tester) async {
-      final runtime = _RuntimeSpy();
-      final h = await _start(tester, runtime: runtime, phase: scenario.phase);
+      final h = await _start(tester, phase: scenario.phase);
       try {
         final composer = tester.widget<Composer>(find.byType(Composer));
         expect(composer.connected, isTrue);
@@ -127,7 +117,6 @@ void main() {
         }
         await pumpFrames(tester);
         expect(_writes(h), isEmpty);
-        expect(runtime.stops, 0);
         expect(tester.takeException(), isNull);
       } finally {
         await _close(tester, h);
@@ -145,7 +134,7 @@ void main() {
     testWidgets('unsupported history shows its reason before the first snapshot: $locale', (tester) async {
       AppLocale.use(locale);
       addTearDown(() => AppLocale.use(AppLocale.zhCN));
-      final h = await _start(tester, runtime: _RuntimeSpy(), initialSnapshot: false);
+      final h = await _start(tester, initialSnapshot: false);
       tester.view.physicalSize = const Size(640, 1688);
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -209,7 +198,7 @@ void main() {
   }
 
   testWidgets('late action error does not masquerade as a synchronization failure', (tester) async {
-    final h = await _start(tester, runtime: _RuntimeSpy(), phase: 'terminal-follow-error');
+    final h = await _start(tester, phase: 'terminal-follow-error');
     try {
       h.chat.reportError('synthetic late action error');
       await pumpFrames(tester);
@@ -225,7 +214,7 @@ void main() {
   });
 
   testWidgets('late model failure cannot replace the current history refusal', (tester) async {
-    final h = await _start(tester, runtime: _RuntimeSpy(), initialSnapshot: false);
+    final h = await _start(tester, initialSnapshot: false);
     final received = Completer<void>(), release = Completer<void>();
     bool? accepted;
     h.host.handlers['session/selectModel'] = (_) => {
@@ -273,8 +262,7 @@ void main() {
   });
 
   testWidgets('sync button reopens follow; only applied new snapshot enables ordinary stop', (tester) async {
-    final runtime = _RuntimeSpy();
-    final h = await _start(tester, runtime: runtime, phase: 'terminal-follow-error');
+    final h = await _start(tester, phase: 'terminal-follow-error');
     try {
       h.followMode = 'hold';
       await tester.tap(find.text('重新同步'));
@@ -292,7 +280,6 @@ void main() {
       await _pumpUntil(tester, () => _writes(h).length == 3);
       expect(_writes(h), ['session/cancel', 'session/updateQueue', 'session/prompt']);
       expect((h.boundary[1]['request'] as Map)['itemId'], 'queue-run-2');
-      expect(runtime.stops, 0);
       expect(tester.takeException(), isNull);
     } finally {
       await _close(tester, h);
@@ -301,7 +288,7 @@ void main() {
 
   for (final timeout in [false, true]) {
     testWidgets('new-session first message stays in composer while waiting; timeout=$timeout', (tester) async {
-      final h = await _start(tester, runtime: _RuntimeSpy(), newSession: true);
+      final h = await _start(tester, newSession: true);
       try {
         await tester.enterText(find.byType(TextField), 'first message');
         await tester.pump();

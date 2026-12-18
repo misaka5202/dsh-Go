@@ -13,7 +13,6 @@ import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
@@ -23,7 +22,7 @@ import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/quick_panel.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
-import 'package:dsh_app/ui/web/local_web_screen.dart';
+import 'package:dsh_app/ui/web/web_home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -503,10 +502,10 @@ void main() {
     });
 
     final pages = <DrawerDestination, Type>{
-      DrawerDestination.web: LocalWebScreen,
+      DrawerDestination.web: WebHome,
       DrawerDestination.remote: RemoteScreen,
       DrawerDestination.plugins: PluginsScreen,
-      DrawerDestination.engine: EngineScreen,
+      DrawerDestination.engine: SettingsScreen,
       DrawerDestination.settings: SettingsScreen,
       DrawerDestination.settingsSearch: SettingsSearchPage,
       DrawerDestination.features: AllFeaturesPage,

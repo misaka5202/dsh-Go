@@ -63,13 +63,6 @@ class _ProbeHost extends ActiveHostController {
   HostRef build() => probeHost;
 }
 
-class _ProbeLocal extends LocalConnectionController {
-  _ProbeLocal(this.connection);
-  final HostConnection connection;
-  @override
-  Future<HostConnection?> build() async => connection;
-}
-
 class _ProbeSessions extends SessionsController {
   _ProbeSessions(this.client);
   final DshClient client;
@@ -178,12 +171,10 @@ class PetActionsProbe {
       kind: HostKind.ssh,
       hostId: 'pet-probe',
     );
-    final local = HostConnection(client: p.client, label: 'Voice fixture', isLocal: true);
     p.container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(_ProbeHost.new),
         activeConnectionProvider.overrideWithValue(AsyncData(remote)),
-        localConnectionProvider.overrideWith(() => _ProbeLocal(local)),
         sessionsProvider.overrideWith(() => _ProbeSessions(p.client)),
         petStateProvider.overrideWith((ref) => ref.watch(probePetProvider)),
         petOnScreenProvider.overrideWithValue(true),
@@ -205,7 +196,7 @@ class PetActionsProbe {
       };
       p.log('bubble-ready', p.lastRequest!);
     });
-    await p.container.read(localConnectionProvider.future);
+    p.container.read(activeConnectionProvider);
     await p.container.read(sessionsProvider.future);
     p.container.listen(chatAlertsProvider, (_, _) {});
     p.container.read(appForegroundProvider.notifier).set(false);

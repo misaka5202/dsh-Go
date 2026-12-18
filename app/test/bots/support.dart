@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
-import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/ui/bots/bot_format.dart' show botClock;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,7 +128,6 @@ class RecordingNotifyChannel extends NotifyChannel {
 List<Override> dsBotOverrides(FakeDsBotTransport transport, {NotifyChannel? notify, HostConnection? connection}) => [
   activeConnectionProvider.overrideWithValue(AsyncData(connection ?? fakeConnection)),
   dsBotApiFactoryProvider.overrideWithValue((_) => DsBotApi(transport)),
-  localSafeModeProvider.overrideWithValue(false),
   if (notify != null) notifyChannelProvider.overrideWithValue(notify),
 ];
 

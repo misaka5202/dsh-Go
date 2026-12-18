@@ -30,7 +30,6 @@ HostRef? petActionHost(Object? raw) {
     return switch (m['kind']) {
       'local' when m['id'] == 'local' => HostRef.local,
       'ssh' => HostRef.ssh(m['id'] as String),
-      'relay' => HostRef.relay(m['id'] as String),
       _ => null,
     };
   } catch (_) {
@@ -44,8 +43,6 @@ final petHostChoicesProvider = Provider<List<PetHostChoice>>((ref) {
     (HostRef.local, appL10n.commonThisPhone),
     for (final h in ref.watch(hostsProvider).ssh)
       if (h.hostKeyFingerprint != null) (HostRef.ssh(h.id), hostLabel(HostKind.ssh, h.name)),
-    for (final h in ref.watch(relayAccountProvider).value?.hosts ?? <RelayHost>[])
-      if (h.trust == RelayTrust.pinned) (HostRef.relay(h.id, name: h.name), hostLabel(HostKind.relay, h.name)),
   ];
   return [for (final (host, label) in hosts) PetHostChoice(host, snippet(label, max: 40)!, current: host == current)];
 });
@@ -164,7 +161,7 @@ class PetOverlayActions {
           'line': '${snippet(session.title, max: 20) ?? appL10n.commonUntitledChat} · $label',
         },
       if (connection == null || generation == null) 'problem': appL10n.commonEngineUnreachable,
-      'voice': ref.read(localConnectionProvider).value?.client.mux.generation == null
+      'voice': ref.read(activeConnectionProvider).value?.client.mux.generation == null
           ? 'off'
           : voice == null
           ? 'missing'
@@ -223,13 +220,13 @@ class PetOverlayActions {
   /// Only the phone's installed SenseVoice model. A remote or cloud selection
   /// must never silently receive a recording from the floating microphone.
   Future<(DshClient, SpeechCatalog, MuxGeneration)?> _voice() async {
-    final client = ref.read(localConnectionProvider).value?.client;
+    final client = ref.read(activeConnectionProvider).value?.client;
     final generation = client?.mux.generation;
     if (client == null || generation == null) return null;
     try {
       final catalog = await client.speechCatalog().timeout(const Duration(seconds: 4));
       if (!ref.mounted ||
-          !identical(ref.read(localConnectionProvider).value?.client, client) ||
+          !identical(ref.read(activeConnectionProvider).value?.client, client) ||
           !identical(generation, client.mux.generation)) {
         return null;
       }
@@ -251,7 +248,7 @@ class PetOverlayActions {
     try {
       final result = await voice.$1.transcribe(wav, providerId: voiceModelProviderId, language: voice.$2.language);
       if (!ref.mounted ||
-          !identical(ref.read(localConnectionProvider).value?.client, voice.$1) ||
+          !identical(ref.read(activeConnectionProvider).value?.client, voice.$1) ||
           !identical(voice.$3, voice.$1.mux.generation)) {
         return {'problem': appL10n.commonEngineUnreachable};
       }

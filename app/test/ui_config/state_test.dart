@@ -5,8 +5,6 @@
 import 'dart:io';
 
 import 'package:dsh_app/plugins/seams/seat_models.dart' show SeatOverride, SeatOverrides;
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/appearance_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -275,7 +273,6 @@ void main() {
         uiConfigSourceBuilderProvider.overrideWithValue(defaultUiConfigSource),
         uiConfigKicksProvider.overrideWithValue(const Stream.empty()),
         uiRootfsResolverProvider.overrideWithValue(() async => root),
-        localRuntimeProvider.overrideWith(() => TestRuntime(RuntimePhase.running)),
       ],
     );
     addTearDown(c.dispose);

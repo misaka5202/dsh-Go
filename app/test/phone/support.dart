@@ -2,8 +2,6 @@
 // PhonePlugin.kt implements), plus a runtime that records restarts. Widget
 // tests run the real PhoneChannel against it, so parsing is exercised too.
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -360,63 +358,6 @@ void removePhoneNative() {
   addTearDown(() => m.setMockMethodCallHandler(phoneMethods, null));
 }
 
-class PhoneTestRuntime extends LocalRuntimeController {
-  PhoneTestRuntime(this.initial);
-
-  final LocalRuntimeState initial;
-  final starts = <String>[];
-  int stops = 0;
-
-  @override
-  LocalRuntimeState build() => initial;
-
-  @override
-  Future<void> install() async {}
-
-  @override
-  Future<void> start() async {
-    starts.add('start');
-    state = state.copyWith(status: _with(RuntimePhase.running));
-  }
-
-  @override
-  Future<void> startIn(EngineMode mode) async => starts.add(mode.name);
-
-  @override
-  Future<void> stop() async {
-    stops++;
-    state = state.copyWith(status: _with(RuntimePhase.installed));
-  }
-
-  RuntimeStatus _with(RuntimePhase phase) {
-    final s = state.status;
-    return RuntimeStatus(
-      phase: phase,
-      dshVersion: s.dshVersion,
-      baseUrl: s.baseUrl,
-      token: s.token,
-      mode: s.mode,
-      safeState: s.safeState,
-    );
-  }
-}
-
-const runningRuntime = RuntimeStatus(
-  phase: RuntimePhase.running,
-  dshVersion: '0.2.1-rc.2',
-  baseUrl: 'http://127.0.0.1:3080',
-  token: 't',
-);
-
-const safeRuntime = RuntimeStatus(
-  phase: RuntimePhase.running,
-  dshVersion: '0.2.1-rc.2',
-  baseUrl: 'http://127.0.0.1:3080',
-  token: 't',
-  mode: EngineMode.safe,
-  safeState: SafeModeState.on,
-  safeReason: 'manual',
-);
 
 class FixedActiveHost extends ActiveHostController {
   FixedActiveHost(this.host);

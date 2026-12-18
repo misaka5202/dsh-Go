@@ -5,7 +5,6 @@
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/page_links.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
@@ -133,9 +132,6 @@ void main() {
         home: spotPage(Spots.community),
         brightness: Brightness.light,
         overrides: [
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-          ),
           settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
         ],
       ),

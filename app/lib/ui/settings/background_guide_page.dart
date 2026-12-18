@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/background_net.dart';
-import '../../runtime/runtime_state.dart';
+import '../../platform/background_net.dart';
+import '../../platform/platform_bridge.dart';
+import '../../platform/battery_exemption.dart';
 import '../../state/app_info.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
@@ -120,7 +121,7 @@ class _BackgroundGuidePageState extends ConsumerState<BackgroundGuidePage> {
                 title: mine.key,
                 subtitle: named(mine.path),
                 chevron: true,
-                onTap: () => unawaited(ref.read(runtimeBridgeProvider).openBackgroundSettings()),
+                onTap: () => unawaited(ref.read(platformBridgeProvider).openBackgroundSettings()),
               ),
             ],
           ),
@@ -137,7 +138,7 @@ class _BackgroundGuidePageState extends ConsumerState<BackgroundGuidePage> {
                 onTap: exempt
                     ? null
                     : () async {
-                        await ref.read(runtimeBridgeProvider).requestBatteryExempt();
+                        await ref.read(platformBridgeProvider).requestBatteryExempt();
                         if (mounted) ref.invalidate(batteryExemptProvider);
                       },
               ),

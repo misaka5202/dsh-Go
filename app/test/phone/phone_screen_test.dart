@@ -162,9 +162,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.native!.callsOf('setEnabled').single.arguments, {'enabled': true});
       expect(masterSwitch(tester).value, isTrue);
-      expect(h.runtime.stops, 1);
-      expect(h.runtime.starts, ['start']);
-      expect(find.text('已开启，引擎正在重启'), findsOneWidget);
       expect(find.text('准备'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('phone-more-options')),
@@ -198,14 +195,11 @@ void main() {
 
     testWidgets('a refused switch says so and stays put', (tester) async {
       SharedPreferences.setMockInitialValues({PhoneController.disclosureKey: true});
-      final native = FakePhoneNative(status: phoneStatus(enabled: false))..accept = false;
-      final h = await pumpPhone(tester, const PhoneControlScreen(), native: native);
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(find.text('开启手机操控前'), findsNothing);
       expect(find.text('没能开启，稍后再试'), findsOneWidget);
       expect(masterSwitch(tester).value, isFalse);
-      expect(h.runtime.stops, 0);
     });
   });
 
@@ -218,27 +212,6 @@ void main() {
       expect(find.text('应用名单'), findsNothing);
     });
 
-    testWidgets('safe mode: unavailable, can turn off but not on', (tester) async {
-      final h = await pumpPhone(
-        tester,
-        const PhoneControlScreen(),
-        engine: safeRuntime,
-        native: FakePhoneNative(status: phoneStatus(enabled: false)),
-      );
-      expect(find.text('安全模式下不可用'), findsOneWidget);
-      expect(masterSwitch(tester).onChanged, isNull);
-
-      h.native!.push(phoneStatus(enabled: true));
-      await settlePhone(tester);
-      expect(find.text('安全模式下不加载'), findsOneWidget);
-      expect(masterSwitch(tester).onChanged, isNotNull);
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
-      expect(h.native!.callsOf('setEnabled').single.arguments, {'enabled': false});
-      // Safe mode loads no plugins: no restart needed.
-      expect(h.runtime.stops, 0);
-      expect(find.text('已关闭'), findsOneWidget);
-    });
 
     testWidgets('remote host: explains it only works on the local engine', (tester) async {
       await pumpPhone(tester, const PhoneControlScreen(), host: const HostRef.ssh('lab'));

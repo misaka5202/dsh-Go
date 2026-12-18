@@ -251,7 +251,7 @@ void main() {
       await client.close();
       await server.close();
     });
-    final source = HostConnection(client: client, isLocal: false, kind: HostKind.relay, hostId: 'relay');
+    final source = HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: 'relay');
     await tester.pumpWidget(
       goldenApp(
         brightness: Brightness.light,

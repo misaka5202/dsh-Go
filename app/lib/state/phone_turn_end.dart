@@ -178,7 +178,7 @@ class PhoneTurnEndController extends Notifier<void> {
   void build() {
     final lifetime = _lifetime = Object();
     final channel = ref.watch(phoneChannelProvider);
-    ref.listen(localConnectionProvider, (before, after) {
+    ref.listen(activeConnectionProvider, (before, after) {
       final old = before?.value?.client;
       final next = after.value?.client;
       if (old != null && !identical(old, next)) {
@@ -273,7 +273,7 @@ class PhoneTurnEndController extends Notifier<void> {
   Future<void> _nativeEnded(PhoneTaskStatus task) async {
     final id = task.id!, session = task.sessionId!;
     final lifetime = _lifetime;
-    final client = ref.read(localConnectionProvider).value?.client;
+    final client = ref.read(activeConnectionProvider).value?.client;
     final generation = client?.mux.generation;
     final reopen = ref.read(phoneReturnPrefProvider) && !ref.read(appForegroundProvider);
     final bot = ref.read(dsBotSessionFilterProvider)(HostRef.local, session);
@@ -283,7 +283,7 @@ class PhoneTurnEndController extends Notifier<void> {
     );
     if (!ref.mounted || !identical(_lifetime, lifetime) || !result.current ||
         _nativeLatest[session] != id ||
-        !identical(ref.read(localConnectionProvider).value?.client, client) ||
+        !identical(ref.read(activeConnectionProvider).value?.client, client) ||
         !identical(client?.mux.generation, generation)) {
       return;
     }
@@ -294,7 +294,7 @@ class PhoneTurnEndController extends Notifier<void> {
           title: AppInfo.name, text: task.completion == 'completed' ? appL10n.phoneTaskResultReady : appL10n.phoneTaskEndedResult, publicText: appL10n.phoneTaskEndedResult,
           sessionId: session, host: HostRef.local, kind: 'phone-result'),
         stillCurrent: () => ref.mounted && identical(_lifetime, lifetime) && _nativeLatest[session] == id &&
-          !ref.read(appForegroundProvider) && identical(ref.read(localConnectionProvider).value?.client, client) &&
+          !ref.read(appForegroundProvider) && identical(ref.read(activeConnectionProvider).value?.client, client) &&
           identical(client?.mux.generation, generation),
       );
     }
@@ -307,7 +307,7 @@ class PhoneTurnEndController extends Notifier<void> {
       identical(_reading, read) &&
       link.armed &&
       link.taskId == read.taskId &&
-      identical(ref.read(localConnectionProvider).value?.client, read.client) &&
+      identical(ref.read(activeConnectionProvider).value?.client, read.client) &&
       identical(read.client.mux.generation, read.generation);
 
   void _settleDeferred(_OwnerRead read, {required bool resume}) {
@@ -335,7 +335,7 @@ class PhoneTurnEndController extends Notifier<void> {
 
   Future<void> _snapshot(int taskId) async {
     final scope = ref;
-    final client = scope.read(localConnectionProvider).value?.client;
+    final client = scope.read(activeConnectionProvider).value?.client;
     if (client == null) return;
     final previous = _reading;
     if (previous != null && previous.taskId == taskId && identical(previous.client, client)) return;
@@ -407,7 +407,7 @@ class PhoneTurnEndController extends Notifier<void> {
     if (!alert.host.isLocal || alert.key != turnKey || alert.turnEndKind == null) return null;
     final scope = ref;
     final lifetime = _lifetime;
-    final client = scope.read(localConnectionProvider).value?.client;
+    final client = scope.read(activeConnectionProvider).value?.client;
     final generation = client?.mux.generation;
     if (link.candidates != null &&
         (!identical(client, _ownerClient) || !identical(client?.mux.generation, _ownerGeneration))) {
@@ -439,7 +439,7 @@ class PhoneTurnEndController extends Notifier<void> {
           !identical(_lifetime, lifetime) ||
           link.taskId != taskId ||
           !result.current ||
-          !identical(scope.read(localConnectionProvider).value?.client, client) ||
+          !identical(scope.read(activeConnectionProvider).value?.client, client) ||
           !identical(client?.mux.generation, generation)) {
         return result.retired();
       }
@@ -469,7 +469,7 @@ class PhoneTurnEndController extends Notifier<void> {
                   identical(_lifetime, lifetime) &&
                   link.taskId == taskId &&
                   !scope.read(appForegroundProvider) &&
-                  identical(scope.read(localConnectionProvider).value?.client, client) &&
+                  identical(scope.read(activeConnectionProvider).value?.client, client) &&
                   identical(client?.mux.generation, generation),
             );
         if (notified) return result.withNotice();

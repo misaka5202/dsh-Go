@@ -12,12 +12,10 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/voice_model_state.dart';
 import 'package:dsh_app/voice/voice_model_assets.dart';
 import 'package:dsh_app/voice/voice_model_download.dart';
-import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../chat/support/composer_fakes.dart';
 import 'voice_model_assets_test.dart' show rc2Lock;
 
 /// A download that writes a .part at once, then goes on writing (the final
@@ -132,13 +130,6 @@ class _TwoWriters implements VoiceModelPlatform {
   }
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, isLocal: true);
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
@@ -168,41 +159,9 @@ void main() {
 
   /// [ready]: whether the engine says the model is ready (else unprepared).
   ProviderContainer container(VoiceModelPlatform platform, {bool Function()? ready}) {
-    final client = DshClient.withCarrier(
-      FakeRpcCarrier({
-        'pluginManager/listBundles': (_) => [
-          {'name': voiceInputBundle, 'official': true, 'optional': true, 'enabled': enabled},
-        ],
-        'pluginManager/setBundleEnabled': (args) {
-          enabled = args['enabled'] == true;
-          return {
-            'stage': 'enable',
-            'target': voiceInputBundle,
-            'enabled': enabled,
-            'changed': true,
-            'application': 'applied',
-          };
-        },
-        'speech/catalog': (_) => {
-          'providers': [
-            {
-              'id': voiceModelProviderId,
-              'name': 'SenseVoiceSmall (INT8)',
-              'location': 'host-local',
-              'preparation': {'phase': enabled && (ready?.call() ?? false) ? 'ready' : 'unprepared'},
-            },
-          ],
-          'selection': {'providerId': voiceModelProviderId, 'language': 'auto'},
-          'maxAudioBytes': 4194304,
-          'maxDurationSeconds': 120,
-        },
-        'speech/cancelPreparation': (_) => null,
-      }),
-    );
-    final c = ProviderContainer(
+final c = ProviderContainer(
       overrides: [
         voiceModelPlatformProvider.overrideWithValue(platform),
-        localConnectionProvider.overrideWith(() => _Local(client)),
       ],
     );
     addTearDown(c.dispose);
@@ -221,7 +180,7 @@ void main() {
     await tester.runAsync(() async {
       platform = _HeldWriter(root);
       c = container(platform);
-      await c.read(localConnectionProvider.future);
+      c.read(activeConnectionProvider);
       controller = c.read(voiceModelProvider.notifier);
       downloading = controller.download();
       await platform.started.future;
@@ -269,7 +228,7 @@ void main() {
     final spawning = Completer<void>();
     final platform = _HeldWriter(root, spawning: spawning);
     final c = container(platform);
-    await c.read(localConnectionProvider.future);
+    c.read(activeConnectionProvider);
     final controller = c.read(voiceModelProvider.notifier);
     final downloading = controller.download();
     await platform.started.future;
@@ -294,7 +253,7 @@ void main() {
     VoiceModelController.downloadStopWait = const Duration(milliseconds: 200);
     final platform = _HeldWriter(root);
     final c = container(platform);
-    await c.read(localConnectionProvider.future);
+    c.read(activeConnectionProvider);
     final controller = c.read(voiceModelProvider.notifier);
     final downloading = controller.download();
     await platform.started.future;
@@ -334,7 +293,7 @@ void main() {
         await platform.firstWorker;
       });
       final c = container(platform, ready: () => platform.secondDone);
-      await c.read(localConnectionProvider.future);
+      c.read(activeConnectionProvider);
       final controller = c.read(voiceModelProvider.notifier);
       final first = controller.download();
       await platform.firstStarted.future;
@@ -400,7 +359,7 @@ void main() {
       if (platform.started.isCompleted) await platform.worker;
     });
     final c = container(platform, ready: () => true);
-    await c.read(localConnectionProvider.future);
+    c.read(activeConnectionProvider);
     final controller = c.read(voiceModelProvider.notifier);
     for (var i = 0; i < 100 && c.read(voiceModelProvider).status != VoiceModelStatus.ready; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));

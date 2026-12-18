@@ -7,7 +7,6 @@ import 'dart:io';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -40,7 +39,7 @@ import '../chat/support/harness.dart' show testApp, usePhoneView, loadTestFonts;
 import '../drawer/support.dart' show FixedPending;
 import '../plugins/native/support.dart' show FakeBridge, contributions;
 import '../plugins/support/fake_plugin_host.dart' show bundleJson, sampleIndex, emptyOfficialMarket;
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings, runningStatus;
+import '../shell/golden_harness.dart' show FakeSettings;
 import 'read_list_refresh_test.dart'
     show FixedHost, SwitchConnection, switchConnectionProvider, SwitchWorkspaces, SwitchWorkspacePrefs;
 
@@ -197,7 +196,6 @@ List<Override> _overrides(DshClient client) => [
   switchConnectionProvider.overrideWith(() => SwitchConnection(HostConnection(client: client, isLocal: true))),
   activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
   readListIdentityProvider.overrideWithValue(ReadListIdentity.of(['wave7-real-http-fixture'])),
-  localSafeModeProvider.overrideWithValue(false),
   workspacesProvider.overrideWith(
     () => SwitchWorkspaces(
       WorkspacesState(
@@ -216,7 +214,6 @@ List<Override> _overrides(DshClient client) => [
   workspacePrefsProvider.overrideWith(() => SwitchWorkspacePrefs(const WorkspacePrefs(loaded: true, selected: 'w'))),
   dsBotOwnedSessionsProvider.overrideWithValue(const {}),
   dsBotApiFactoryProvider.overrideWithValue((_) => null),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
   accountProvider.overrideWith(() => FixedAccount(const AccountState(phase: AccountPhase.signedOut))),
   subscriptionsProvider.overrideWithValue(const AsyncData(SubscriptionsSnapshot(available: false))),

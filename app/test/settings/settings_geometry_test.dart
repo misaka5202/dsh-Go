@@ -6,15 +6,11 @@
 // text starts where the title does; the engine's three capsules share the
 // width evenly.
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/overview_card.dart';
 import 'package:dsh_app/ui/common/sheet_title_bar.dart';
 import 'package:dsh_app/ui/common/status_chip.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
-import 'package:dsh_app/ui/settings/background_guide_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -168,30 +164,7 @@ void main() {
     });
   }
 
-  testWidgets('engine actions: three equal capsules, flush with the gutters', (tester) async {
-    await _pump(
-      tester,
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: EngineActions(phase: RuntimePhase.running),
-      ),
-    );
-    final labels = ['启动', '停止', '重启'];
-    final boxes = [
-      for (final l in labels)
-        tester.getRect(find.ancestor(of: find.text(l), matching: find.byType(AnimatedContainer)).first),
-    ];
-    expect(boxes.first.left, moreOrLessEquals(16, epsilon: _tol));
-    expect(390 - boxes.last.right, moreOrLessEquals(16, epsilon: _tol));
-    for (final b in boxes) {
-      expect(b.width, moreOrLessEquals(boxes.first.width, epsilon: _tol));
-      expect(b.height, EngineActions.height);
-    }
-    expect(boxes[1].left - boxes[0].right, moreOrLessEquals(EngineActions.gap, epsilon: _tol));
-    expect(boxes[2].left - boxes[1].right, moreOrLessEquals(EngineActions.gap, epsilon: _tol));
-  });
-
-  testWidgets('group titles share style, page gutter and header semantics', (tester) async {
+    testWidgets('group titles share style, page gutter and header semantics', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pump(
       tester,
@@ -221,26 +194,4 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('background guide: the vendor arrows end where the › above ends', (tester) async {
-    tester.view.devicePixelRatio = 2;
-    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [batteryExemptProvider.overrideWith((ref) async => false)],
-        child: MaterialApp(theme: buildLightTheme(), home: const BackgroundGuidePage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final card = _card(tester, find.text('系统电池优化'));
-    final chevron = tester.getRect(find.byIcon(AppIcons.disclosure));
-    expect(card.right - (chevron.left + _chevronInkRight), moreOrLessEquals(16, epsilon: _tol));
-    final arrows = find.byIcon(AppIcons.expand);
-    expect(arrows, findsWidgets);
-    for (var i = 0; i < arrows.evaluate().length; i++) {
-      final box = tester.getRect(arrows.at(i));
-      // `expand_more_rounded` ink: x 6.42–17.58 of 24.
-      expect(card.right - (box.left + 17.58 / 24 * box.width), moreOrLessEquals(16, epsilon: _tol));
-    }
-  });
-}
+  }

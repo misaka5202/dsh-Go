@@ -44,7 +44,6 @@ void main() {
           switchConnectionProvider.overrideWith(() => SwitchConnection(fakeHost(ac))),
           activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
           readListIdentityProvider.overrideWithValue(null),
-          localSafeModeProvider.overrideWithValue(false),
         ],
       );
       addTearDown(c.dispose);
@@ -116,7 +115,6 @@ void main() {
         switchConnectionProvider.overrideWith(() => SwitchConnection(fakeHost(ac))),
         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
         readListIdentityProvider.overrideWithValue(null),
-        localSafeModeProvider.overrideWithValue(false),
       ],
     );
     addTearDown(c.dispose);

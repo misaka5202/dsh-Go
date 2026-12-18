@@ -18,7 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../phone/phone_channel.dart' show PhoneTaskStatus;
 import '../pets/pet_signals.dart' show petFocusProvider, petPendingProvider;
-import '../update/update_config.dart' show updateRepo;
+import '../download/update_config.dart' show updateRepo;
 import 'draft_store.dart';
 import 'notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
 import 'phone_state.dart' show phoneChannelProvider;

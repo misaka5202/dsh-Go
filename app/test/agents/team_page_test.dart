@@ -7,7 +7,6 @@
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/models_state.dart';
-import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/agents/team_page.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
@@ -27,7 +26,6 @@ List<Override> _overrides({TeamSnapshot? team, FakeInstalled? installed, String 
   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeConnection)),
   currentSessionProvider.overrideWith(() => FixedSession(session)),
   modelCatalogProvider.overrideWith((ref) async => testCatalog),
-  localSafeModeProvider.overrideWithValue(false),
   ...agentsOverrides(
     sampleAgentSessions(withTeam: team != null),
     team: team,

@@ -12,11 +12,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
-import '../chat/render/ansi_text.dart' show stripAnsi;
+import '../chat/render/ansi_text.dart' as chat_ansi;
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/status_dot.dart';
-import '../engine/log_view.dart' show TerminalCard;
+import '../terminal/terminal_log_view.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -280,7 +280,7 @@ class JobOutputBuffer {
   }
 
   static String _clean(String raw) {
-    var line = stripAnsi(raw);
+    var line = chat_ansi.stripAnsi(raw);
     if (line.endsWith('\r')) line = line.substring(0, line.length - 1);
     line = line.substring(line.lastIndexOf('\r') + 1);
     return line.length > _maxLine ? line.substring(0, _maxLine) : line;

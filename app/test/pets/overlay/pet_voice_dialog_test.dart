@@ -9,13 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../chat/support/composer_fakes.dart';
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, isLocal: true);
-}
-
 void main() {
   testWidgets('foreground voice returns recognized text with the original overlay draft', (tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -27,13 +20,12 @@ void main() {
     final bridge = FakeVoiceBridge()..recording = silentWav(1);
     final container = ProviderContainer(
       overrides: [
-        localConnectionProvider.overrideWith(() => _Local(client)),
         voiceBridgeProvider.overrideWithValue(bridge),
       ],
     );
     addTearDown(container.dispose);
     addTearDown(client.close);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     String? returned;
     await tester.pumpWidget(
       UncontrolledProviderScope(

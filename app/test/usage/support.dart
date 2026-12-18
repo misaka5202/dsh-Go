@@ -6,8 +6,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/phone/phone_channel.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/usage/usage_ledger.dart';
 import 'package:dsh_app/usage/usage_net.dart';
@@ -15,7 +13,6 @@ import 'package:dsh_app/usage/usage_stats.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../shell/golden_harness.dart' show FakeRuntime;
 
 /// Records every POST; answers [reply], or throws while [offline].
 class FakeUsageHttp implements UsageHttp {
@@ -67,7 +64,6 @@ List<Override> usageOverrides({
   PhoneChannel? phone,
   UsageDevice device = testDevice,
   String lang = 'zh',
-  LocalRuntimeState? runtime,
 }) => [
   usageClockProvider.overrideWithValue(clock),
   usageHttpProvider.overrideWithValue(http),
@@ -77,17 +73,5 @@ List<Override> usageOverrides({
     onResumes(onResume);
     return () => onResumes(null);
   }),
-  localRuntimeProvider.overrideWith(
-    () => FakeRuntime(
-      runtime ??
-          LocalRuntimeState(
-            loaded: true,
-            status: RuntimeStatus(
-              phase: engine == null ? RuntimePhase.installed : RuntimePhase.running,
-              currentExecutionMode: engine,
-            ),
-          ),
-    ),
-  ),
   phoneChannelProvider.overrideWithValue(phone ?? NoPhone()),
 ];

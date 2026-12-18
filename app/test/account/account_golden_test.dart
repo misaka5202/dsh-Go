@@ -6,8 +6,6 @@ import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/ui/account/account_page.dart';
 import 'package:dsh_app/ui/account/account_widgets.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
-import 'package:dsh_app/ui/onboarding/connect_page.dart';
-import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,37 +34,6 @@ const _signedIn = AccountState(phase: AccountPhase.signedIn, connected: true, li
 
 void main() {
   // ── Onboarding ──
-  goldenBoth(
-    'connect_choose',
-    () => OnboardingProgress(step: 2, steps: 2, child: ConnectPage(onDone: () {})),
-    overrides: () => _fixed(_signedOut),
-  );
-
-  goldenBoth(
-    'connect_failure',
-    () => OnboardingProgress(step: 2, steps: 2, child: ConnectPage(onDone: () {})),
-    overrides: () => _fixed(_signedOut.copyWith(failure: const SignInFailure(SignInFailureKind.offline))),
-  );
-
-  goldenBoth(
-    'connect_starting',
-    () => OnboardingProgress(step: 2, steps: 2, child: ConnectPage(onDone: () {})),
-    overrides: () =>
-        _fixed(const AccountState(phase: AccountPhase.signingIn, stage: SignInStage.preparing, connected: false)),
-  );
-
-  goldenBoth(
-    'connect_waiting',
-    () => OnboardingProgress(step: 2, steps: 2, child: ConnectPage(onDone: () {})),
-    overrides: () => _fixed(_waiting),
-  );
-
-  goldenBoth(
-    'connect_returned',
-    () => OnboardingProgress(step: 2, steps: 2, child: ConnectPage(onDone: () {})),
-    overrides: () => _fixed(_waiting.copyWith(browserHint: BrowserHint.returned)),
-  );
-
   // ── Account page ──
   goldenBoth('account_signed_in', () => const AccountPage(), overrides: () => _fixed(_signedIn));
 

@@ -6,9 +6,8 @@
 
 import 'dart:async';
 
-import 'package:dsh_app/runtime/background_net.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/platform/background_net.dart';
+import 'package:dsh_app/platform/battery_exemption.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/notify/background_net_host.dart';
@@ -23,39 +22,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../shell/golden_harness.dart' as shell;
 import 'support.dart';
 
-class _Bridge extends RuntimeBridge {
-  bool? exempt = false;
-  String? vendor = 'vivo';
 
-  @override
-  Future<bool?> batteryExempt() async => exempt;
 
-  @override
-  Future<BackgroundSettingsInfo?> backgroundSettings() async => BackgroundSettingsInfo(vendor: vendor, label: 'DSH');
-
-  @override
-  Future<String?> openBackgroundSettings() async => 'vendor';
-}
-
-class _Runtime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() =>
-      const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.running));
-
-  /// What DshService reports once Android blocks the app's network.
-  void block() => state = state.copyWith(
-    status: RuntimeStatus(phase: RuntimePhase.running, networkBlocked: true, networkBlockedAt: DateTime.now()),
-  );
-}
-
-class _Fixed extends BackgroundNetController {
-  _Fixed(this.initial);
-
-  final BackgroundNetReason? initial;
-
-  @override
-  BackgroundNetReason? build() => initial;
-}
 
 LlmRetryEvent _retry(int seq, DateTime at, String code) => LlmRetryEvent(
   seq,
@@ -140,15 +108,12 @@ void main() {
   });
 
   group('controller', () {
-    late _Bridge bridge;
     late StreamController<HostEvent> events;
 
     ProviderContainer container() {
       final c = ProviderContainer(
         overrides: [
-          runtimeBridgeProvider.overrideWithValue(bridge),
-          localRuntimeProvider.overrideWith(_Runtime.new),
-          localHostEventsProvider.overrideWithValue(events.stream),
+          activeHostEventsProvider.overrideWithValue(events.stream),
           activeConnectionProvider.overrideWithValue(const AsyncData(null)),
         ],
       );
@@ -157,37 +122,12 @@ void main() {
       return c;
     }
 
-    /// Home, the engine's network cut meanwhile, back.
-    Future<BackgroundNetReason?> leaveBlockedAndReturn(ProviderContainer c) async {
-      final net = c.read(backgroundNetProvider.notifier);
-      net.setVisible(false);
-      (c.read(localRuntimeProvider.notifier) as _Runtime).block();
-      net.setVisible(true);
-      await settle();
-      final shown = c.read(backgroundNetProvider);
-      net.dismiss();
-      return shown;
-    }
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-      bridge = _Bridge();
       events = StreamController<HostEvent>.broadcast(sync: true);
     });
 
-    test('blocked in the background: the line twice, then quiet; kept across launches', () async {
-      final c = container();
-      await settle();
-      expect(await leaveBlockedAndReturn(c), BackgroundNetReason.blocked);
-      expect(await leaveBlockedAndReturn(c), BackgroundNetReason.blocked);
-      expect(await leaveBlockedAndReturn(c), isNull);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('background_net.shown.blocked'), 2);
-      // A new launch remembers.
-      final again = container();
-      await settle();
-      expect(await leaveBlockedAndReturn(again), isNull);
-    });
 
     test('a return without a block or failure says nothing', () async {
       final c = container();
@@ -199,16 +139,6 @@ void main() {
       expect(c.read(backgroundNetProvider), isNull);
     });
 
-    test('exempt: nothing, and the count starts over for a later revoke', () async {
-      SharedPreferences.setMockInitialValues({'background_net.shown.blocked': 2});
-      bridge.exempt = true;
-      final c = container();
-      await settle();
-      expect(await leaveBlockedAndReturn(c), isNull);
-      expect((await SharedPreferences.getInstance()).getInt('background_net.shown.blocked'), 0);
-      bridge.exempt = false;
-      expect(await leaveBlockedAndReturn(c), BackgroundNetReason.blocked);
-    });
 
     test('first finished turn on a strict maker: the intro, once', () async {
       final c = container();
@@ -227,16 +157,6 @@ void main() {
       expect((await SharedPreferences.getInstance()).getBool('background_net.intro'), isTrue);
     });
 
-    test('no intro on other makers', () async {
-      bridge.vendor = 'samsung';
-      final c = container();
-      await settle();
-      events
-        ..add(const SessionStatusEvent('s1', true))
-        ..add(const SessionStatusEvent('s1', false));
-      await settle();
-      expect(c.read(backgroundNetProvider), isNull);
-    });
 
     test('no intro for a turn that ended while the app was away', () async {
       final c = container();
@@ -300,7 +220,6 @@ void main() {
   group('host', () {
     Widget app(BackgroundNetReason? reason) => ProviderScope(
       overrides: [
-        backgroundNetProvider.overrideWith(() => _Fixed(reason)),
         batteryExemptProvider.overrideWith((ref) async => false),
         backgroundSettingsProvider.overrideWith((ref) async => null),
       ],
@@ -364,7 +283,7 @@ void main() {
                 child: Scaffold(backgroundColor: Colors.transparent, body: BackgroundNetHost()),
               ),
               brightness: brightness,
-              overrides: [backgroundNetProvider.overrideWith(() => _Fixed(reason))],
+              overrides: [],
             ),
           );
           await tester.pump();

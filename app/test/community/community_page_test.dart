@@ -6,7 +6,6 @@
 //   flutter test --update-goldens test/community/community_page_test.dart
 
 import 'package:dsh_app/state/community_state.dart';
-import 'package:dsh_app/state/safe_mode_state.dart';
 import 'package:dsh_app/ui/community/community_page.dart';
 import 'package:dsh_app/ui/community/community_widgets.dart';
 import 'package:dsh_app/ui/share/qr_code.dart';
@@ -14,7 +13,6 @@ import 'package:dsh_app/ui/shell/brand_mark.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -108,17 +106,7 @@ void main() {
     expect(opened, 1);
   });
 
-  testWidgets('a prompt opens a new conversation with the text, not sent', (tester) async {
-    await pump(tester);
-    final container = ProviderScope.containerOf(tester.element(find.byType(CommunityPage)));
-    await tester.scrollUntilVisible(find.text('读懂报错'), 200);
-    await tester.tap(find.text('读懂报错'));
-    await tester.pumpAndSettle();
-    expect(container.read(repairDraftProvider), '帮我解释这段报错：\n\n');
-    expect(find.byType(CommunityPage), findsNothing, reason: 'back to the chat');
-  });
-
-  testWidgets('picked plugins come from the market index; missing ones are left out', (tester) async {
+    testWidgets('picked plugins come from the market index; missing ones are left out', (tester) async {
     await pump(tester);
     expect(find.text('五个子代理一起写长篇'), findsOneWidget);
     expect(find.text('危险命令先问一句'), findsOneWidget);

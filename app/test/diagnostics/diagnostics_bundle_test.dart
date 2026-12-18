@@ -9,7 +9,6 @@ import 'dart:io';
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_export.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -25,34 +24,8 @@ const _launch = 'Zx9kq_77-LaunchToken';
 
 final _at = DateTime(2026, 10, 24, 15, 30, 12);
 
-RuntimeStatus _status({bool crashed = true}) => RuntimeStatus(
-  phase: crashed ? RuntimePhase.error : RuntimePhase.running,
-  abi: 'arm64-v8a',
-  bundledVersion: 'r4-dsh0.2.1-rc.2-node24.22.1-ubuntu24.04.5-4ae04eb76a4f',
-  installedVersion: 'r4-dsh0.2.1-rc.2-node24.22.1-ubuntu24.04.5-4ae04eb76a4f',
-  dshVersion: '0.2.1-rc.2',
-  nodeVersion: '24.22.1',
-  baseUrl: 'http://127.0.0.1:3080',
-  token: _launch,
-  error: crashed ? 'login failed: http://127.0.0.1:3080/?token=$_launch' : null,
-  strikes: crashed ? 1 : 0,
-  failure: crashed
-      ? RuntimeFailure(
-          kind: FailureKind.startupFailed,
-          at: DateTime.utc(2026, 10, 24, 7, 29),
-          exitCode: 1,
-          summary: 'Error: plugin dsh-approval-gate failed to load (apiKey=$_sk)',
-          suspects: const ['dsh-approval-gate'],
-          recent: const ['dsh-approval-gate'],
-          diagnostics: '/root/.dsh/startup-diagnostics.json',
-          upSeconds: 3,
-        )
-      : null,
-);
-
 DiagnosticsSnapshot _snapshot({bool crashed = true}) => DiagnosticsSnapshot(
   at: _at,
-  status: _status(crashed: crashed),
   settings: const AppSettings(apiKey: _sk, themeMode: ThemeMode.dark, phoneStorage: true, loaded: true),
   native: const NativeDiagnostics(
     app: {'versionName': '1.0.0', 'versionCode': 1, 'abi': 'arm64'},
@@ -92,7 +65,6 @@ DiagnosticsSnapshot _snapshot({bool crashed = true}) => DiagnosticsSnapshot(
     '[llm] DEEPSEEK_API_KEY=$_sk',
     '[agent] turn finished · 2,431 tokens',
   ],
-  failureLog: crashed ? ['Error: boom', 'Authorization: Bearer abcdef123456'] : const [],
 );
 
 Map<String, String> _unzip(List<int> bytes) => {
@@ -162,37 +134,6 @@ void main() {
       expect(crash.containsKey('mainProfile'), isFalse);
     });
 
-    for (final (name, input, expected) in [
-      ('short key in parentheses', 'Error: boom (apiKey=x)', 'Error: boom (apiKey=•••)'),
-      (
-        'secret includes an inner closing parenthesis',
-        'Error: boom (password=synthetic)tail)',
-        'Error: boom (password=•••)',
-      ),
-      (
-        'unwrapped secret includes a closing parenthesis',
-        'Error: boom password=synthetic)tail',
-        'Error: boom password=•••',
-      ),
-    ]) {
-      test('crash and logs: $name', () {
-        final snapshot = DiagnosticsSnapshot(
-          at: _at,
-          status: RuntimeStatus(
-            phase: RuntimePhase.error,
-            failure: RuntimeFailure(kind: FailureKind.startupFailed, at: _at, summary: input),
-          ),
-          settings: const AppSettings(loaded: true),
-          engineLog: [input],
-          failureLog: [input],
-        );
-        final exported = _unzip(DiagnosticsBundle.build(snapshot));
-        final crash = jsonDecode(exported['crash.json']!) as Map<String, Object?>;
-        expect((crash['latest']! as Map)['summary'], expected);
-        expect(exported['engine.log'], '$expected\n');
-        expect(exported['failure.log'], '$expected\n');
-      });
-    }
 
     test('logs: masked, colour stripped, ordinary lines intact', () {
       expect(
@@ -215,7 +156,6 @@ void main() {
   test('the log keeps the newest lines only', () {
     final snapshot = DiagnosticsSnapshot(
       at: _at,
-      status: _status(crashed: false),
       settings: const AppSettings(loaded: true),
       engineLog: [for (var i = 0; i < diagnosticsLogLines + 50; i++) 'line $i'],
     );
@@ -278,7 +218,6 @@ void main() {
         DiagnosticsExporter make(String line, DateTime at) => DiagnosticsExporter(
           collect: (_) async => DiagnosticsSnapshot(
             at: at,
-            status: _status(crashed: false),
             settings: const AppSettings(loaded: true),
             engineLog: [line],
           ),

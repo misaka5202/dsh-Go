@@ -16,8 +16,6 @@ import 'dart:convert';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/pets/pet_mood.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart' show RuntimePhase, RuntimeStatus;
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
@@ -657,14 +655,6 @@ void main() {
             overrides: [
               starPromptGateProvider.overrideWithValue(true),
               ...bench.overrides,
-              localRuntimeProvider.overrideWith(
-                () => FakeRuntime(
-                  const LocalRuntimeState(
-                    loaded: true,
-                    status: RuntimeStatus(phase: RuntimePhase.installed, installedVersion: 'r1', bundledVersion: 'r1'),
-                  ),
-                ),
-              ),
               settingsProvider.overrideWith(
                 () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),
               ),
@@ -702,9 +692,6 @@ void main() {
           brightness: Brightness.light,
           overrides: [
             activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
-            localRuntimeProvider.overrideWith(
-              () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-            ),
             settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
             ...bench.overrides,
           ],

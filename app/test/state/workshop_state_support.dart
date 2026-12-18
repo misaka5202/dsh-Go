@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_app/state/workshop_dependencies.dart';
-import 'package:dsh_app/update/update_http.dart';
+import 'package:dsh_app/download/update_http.dart';
 import 'package:dsh_app/workshop/workshop_client.dart';
 import 'package:dsh_app/workshop/workshop_http.dart';
 import 'package:dsh_app/workshop/workshop_models.dart';

@@ -7,7 +7,6 @@
 // Regenerate with `flutter test --update-goldens test/plugins/seats`.
 
 import 'package:dsh_app/plugins/seams/seams.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart' show chatClock;
@@ -80,7 +79,6 @@ Future<void> _openProbeSheet(WidgetTester tester) async {
 }
 
 final _hub = [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
 

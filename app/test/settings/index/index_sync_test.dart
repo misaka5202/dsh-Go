@@ -6,12 +6,10 @@
 // or drop one and leave it in the index, and this fails.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
 import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
 import 'package:dsh_app/ui/engine_settings/subagent_settings_page.dart';
@@ -193,7 +191,6 @@ Future<void> _app(WidgetTester tester, Widget home, List<Override> overrides) as
 }
 
 List<Override> _running() => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
 
@@ -271,11 +268,7 @@ void main() {
     await _check(tester, SettingsPageId.background, () => _app(tester, const BackgroundGuidePage(), _running()));
   });
 
-  testWidgets('本机引擎', (tester) async {
-    await _check(tester, SettingsPageId.engine, () => _app(tester, const EngineScreen(), _running()));
-  });
-
-  testWidgets('手机操控', (tester) async {
+    testWidgets('手机操控', (tester) async {
     await _check(tester, SettingsPageId.phone, () async {
       await pumpPhone(tester, const PhoneControlScreen(), size: const Size(390, 4400));
     });

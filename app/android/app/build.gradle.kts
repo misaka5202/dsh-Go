@@ -19,11 +19,6 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
     file(keyProps.getProperty("storeFile")).exists()
 
-// Per-ABI runtime bundles produced by runtime/build-runtime.sh.
-val runtimeOut = rootProject.file("../../runtime/out")
-// libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
-val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
-
 // versionCode is the build minute, same encoding as tooling/build_number.py:
 // (year - 2026) * 10^8 + MMDDhhmm at UTC+8. tooling/build-apk.sh passes it as
 // --build-number; this covers builds that skip the script (flutter run, the
@@ -64,20 +59,6 @@ android {
         create("x64") {
             dimension = "abi"
             ndk { abiFilters += "x86_64" }
-        }
-    }
-
-    sourceSets {
-        getByName("main") {
-            jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
-        }
-        getByName("arm64") {
-            assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
-            jniLibs.srcDir(File(runtimeOut, "arm64-v8a/jniLibs"))
-        }
-        getByName("x64") {
-            assets.srcDir(File(runtimeOut, "x86_64/assets"))
-            jniLibs.srcDir(File(runtimeOut, "x86_64/jniLibs"))
         }
     }
 

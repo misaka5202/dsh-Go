@@ -16,8 +16,6 @@ import '../../launch/custom_launch.dart';
 import '../../launch/launch_media.dart';
 import '../../launch/launch_motion.dart';
 import '../../launch/launch_state.dart';
-import '../../runtime/runtime_bridge.dart';
-import '../../runtime/runtime_state.dart';
 import '../../state/app_info.dart';
 import '../theme/theme.dart';
 
@@ -50,11 +48,8 @@ class _EngineWatch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final running = ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running));
-    if (running) {
-      // Not during a build: the overlay rebuilds on what this changes.
-      SchedulerBinding.instance.addPostFrameCallback((_) => controller.engineReady());
-    }
+    // No on-device engine: nothing to wait for.
+    SchedulerBinding.instance.addPostFrameCallback((_) => controller.engineReady());
     return child;
   }
 }

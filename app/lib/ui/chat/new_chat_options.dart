@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/features_state.dart';
 import '../../state/models_state.dart' show modelSelectionScopeProvider;
@@ -91,7 +90,7 @@ String _readEffectivePermission(WidgetRef ref, PermissionState state) => effecti
   state,
   local: ref.read(activeConnectionProvider).value?.isLocal ?? false,
   autoApprove: ref.read(settingsProvider).autoApproveCommands,
-  safeMode: ref.read(localRuntimeProvider).status.inSafeMode,
+  safeMode: false,
 );
 
 /// The options row: the agent preset, the permissions and (with folders) the
@@ -121,7 +120,7 @@ class NewChatOptions extends ConsumerWidget {
     final hasPermissions = permissions != null && permissions.options.isNotEmpty;
     final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? false));
     final autoApprove = ref.watch(settingsProvider.select((s) => s.autoApproveCommands));
-    final safeMode = ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode));
+    const safeMode = false;
     final permission = hasPermissions
         ? pending.permission ??
               effectiveNewChatPermission(permissions, local: local, autoApprove: autoApprove, safeMode: safeMode)

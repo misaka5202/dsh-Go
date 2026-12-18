@@ -7,7 +7,6 @@
 //
 //   flutter test test/landscape/landscape_geometry_test.dart
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/session_search.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -35,7 +34,7 @@ import '../chat/support/harness.dart' hide fakeConnection;
 import '../chat/support/sample_chat.dart';
 import '../search/support.dart';
 import '../shell/adaptive/support.dart' hide useWindow;
-import '../shell/golden_harness.dart' show FakeCurrentSession, FakeRuntime, FakeSettings, goldenApp, runningStatus;
+import '../shell/golden_harness.dart' show FakeCurrentSession, FakeSettings, goldenApp;
 import '../terminal/support.dart';
 import 'support.dart';
 
@@ -57,7 +56,6 @@ Finder _dialog() => find.descendant(of: find.byType(AlertDialog), matching: find
 ChatState _approval(String id) => id == 's1' ? conversationState() : const ChatState(loading: false);
 
 List<Override> _shell() => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
 

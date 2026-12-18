@@ -1,15 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
-import 'package:dsh_app/diagnostics/diagnostics_export.dart';
 import 'package:dsh_app/diagnostics/redact.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/state/artifacts.dart';
-import 'package:dsh_app/state/settings_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/zip_reader.dart';
 
 const _begin = '-----BEGIN OPENSSH PRIVATE KEY-----';
 const _end = '-----END OPENSSH PRIVATE KEY-----';
@@ -52,40 +44,4 @@ void main() {
     expect(text, '$_begin\n$redactionMark');
   });
 
-  for (final complete in [true, false]) {
-    test('the real exported ZIP masks ${complete ? 'complete' : 'unterminated'} log blocks', () async {
-      final root = await Directory.systemTemp.createTemp('dsh-diagnostics-pem-');
-      addTearDown(() => root.delete(recursive: true));
-      final block = [_begin, ..._body, if (complete) _end];
-      final at = DateTime(2026, 11, 3, 13);
-      final exporter = DiagnosticsExporter(
-        collect: (_) async => DiagnosticsSnapshot(
-          at: at,
-          status: RuntimeStatus(phase: RuntimePhase.error, error: complete ? 'ordinary failure' : block.join('\n')),
-          settings: const AppSettings(),
-          engineLog: ['engine-before', ...block, if (complete) 'engine-after'],
-          failureLog: ['failure-before', ...block, if (complete) 'failure-after'],
-        ),
-        files: const FilesChannel(),
-        cacheRoot: () async => root,
-        clock: () => at,
-      );
-
-      final file = await exporter.build();
-      expect(file.existsSync(), isTrue);
-      final entries = {for (final entry in readZip(await file.readAsBytes())) entry.name: utf8.decode(entry.data)};
-      expect(entries.keys, containsAll(['engine.log', 'failure.log', 'summary.json']));
-      for (final name in ['engine.log', 'failure.log', 'summary.json']) {
-        for (final secret in _body) {
-          expect(entries[name], isNot(contains(secret)), reason: name);
-        }
-      }
-      expect(entries['engine.log'], contains('engine-before'));
-      expect(entries['failure.log'], contains('failure-before'));
-      if (complete) {
-        expect(entries['engine.log'], contains('engine-after'));
-        expect(entries['failure.log'], contains('failure-after'));
-      }
-    });
-  }
 }

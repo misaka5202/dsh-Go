@@ -5,10 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../phone/phone_channel.dart';
 import '../l10n/l10n.dart';
-import '../runtime/runtime_bridge.dart';
-import '../runtime/runtime_state.dart';
 import 'connection_state.dart';
-import 'engine_control.dart';
 import 'hosts_state.dart';
 
 export '../phone/phone_channel.dart';
@@ -188,29 +185,18 @@ class PhoneController extends Notifier<PhoneState> {
     } catch (_) {}
   }
 
-  /// Flips 「手机操控」, then restarts a running local engine so the phone plugin
-  /// mounts or unmounts (tools are fixed per DSH launch). In safe mode nothing
-  /// loads plugins anyway: turning on is refused, turning off needs no restart.
+  /// Flips 「手机操控」. The phone plugin's tools are fixed per DSH launch, so
+  /// the change applies on the next launch.
   Future<PhoneToggleResult> setEnabled(bool enabled) async {
     if (state.toggling) return const PhoneToggleResult(ok: false);
-    final runtime = ref.read(localRuntimeProvider).status;
-    if (enabled && runtime.inSafeMode) {
-      return const PhoneToggleResult(ok: false);
-    }
     state = state.copyWith(toggling: true);
-    var restarting = false;
     try {
       final ok = await _channel.setEnabled(enabled);
       if (!ref.mounted) return PhoneToggleResult(ok: ok);
       if (!ok) return const PhoneToggleResult(ok: false);
       state = state.copyWith(status: state.status.copyWith(enabled: enabled));
-      final now = ref.read(localRuntimeProvider).status;
-      if (!now.inSafeMode && (now.phase == RuntimePhase.running || now.phase == RuntimePhase.starting)) {
-        restarting = true;
-        unawaited(EngineControl.restart(ref.container));
-      }
       unawaited(refreshStatus());
-      return PhoneToggleResult(ok: true, restarting: restarting);
+      return const PhoneToggleResult(ok: true);
     } finally {
       if (ref.mounted) state = state.copyWith(toggling: false);
     }
@@ -461,19 +447,14 @@ enum PhoneBlocker {
   /// The native module didn't answer: 未就绪.
   notReady,
 
-  /// The local engine runs (or will start) the rescue profile, which loads no plugins.
-  safeMode,
-
-  /// The chat is on a remote host; phone tools exist only in the local engine.
+  /// The chat is on a remote host; phone tools run in a local engine, and the
+  /// app no longer runs one on this phone.
   remoteHost,
 }
 
 final phoneBlockerProvider = Provider<PhoneBlocker?>((ref) {
   final phone = ref.watch(phoneProvider.select((s) => (s.loaded, s.status.ready)));
   if (phone.$1 && !phone.$2) return PhoneBlocker.notReady;
-  if (ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode))) {
-    return PhoneBlocker.safeMode;
-  }
   if (!ref.watch(activeHostProvider).isLocal) return PhoneBlocker.remoteHost;
   return null;
 });
@@ -562,7 +543,7 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
 });
 
 Future<void> _cancelLocalTurns(Ref ref) async {
-  final client = ref.read(localConnectionProvider).value?.client;
+  final client = ref.read(activeConnectionProvider).value?.client;
   if (client == null) return;
   try {
     for (final s in await client.listSessions()) {

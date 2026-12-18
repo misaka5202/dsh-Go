@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dsh_app/state/chat_state.dart';
-import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -134,10 +133,6 @@ Future<void> _pump(WidgetTester tester, ChatHarness harness) async {
   await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
   await pumpFrames(tester);
 }
-
-List<String> _composerTexts(WidgetTester tester) => [
-  for (final field in tester.widgetList<TextField>(find.byType(TextField))) field.controller?.text ?? '',
-];
 
 /// Records what reaches the clipboard and the share sheet.
 ({List<String> copied, List<String> shared}) _platform(WidgetTester tester) {

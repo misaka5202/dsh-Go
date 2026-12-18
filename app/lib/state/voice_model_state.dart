@@ -329,9 +329,9 @@ class VoiceModelController extends Notifier<VoiceModelState> {
       _gate.dispose();
       unawaited(_events.close());
     });
-    ref.listen(localConnectionProvider, (_, next) => _connected(next.value?.client), fireImmediately: false);
+    ref.listen(activeConnectionProvider, (_, next) => _connected(next.value?.client), fireImmediately: false);
     _loaded = _load();
-    scheduleMicrotask(() => _connected(ref.read(localConnectionProvider).value?.client));
+    scheduleMicrotask(() => _connected(ref.read(activeConnectionProvider).value?.client));
     return const VoiceModelState();
   }
 

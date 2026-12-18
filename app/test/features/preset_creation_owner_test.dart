@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/schedule_editor_state.dart';
@@ -167,7 +166,6 @@ void main() {
               sessionsProvider.overrideWith(() => sessions),
               currentSessionProvider.overrideWith(_Current.new),
               settingsProvider.overrideWith(_Settings.new),
-              localRuntimeProvider.overrideWith(StaticRuntime.new),
               deviceTimeZoneProvider.overrideWith((ref) async => 'Asia/Shanghai'),
             ],
           ),

@@ -264,7 +264,6 @@ void main() {
             switchConnectionProvider.overrideWith(() => SwitchConnection(fakeHost(client))),
             activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
             readListIdentityProvider.overrideWithValue(null),
-            localSafeModeProvider.overrideWithValue(false),
           ],
         ),
       );

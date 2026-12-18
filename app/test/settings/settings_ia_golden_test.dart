@@ -6,10 +6,7 @@
 
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/share_code/guest_fs.dart';
-import 'package:dsh_app/state/account_state.dart';
-import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
@@ -17,15 +14,12 @@ import 'package:dsh_app/ui/settings/interface_page.dart';
 import 'package:dsh_app/ui/settings/personalization_page.dart';
 import 'package:dsh_app/ui/settings/privacy_page.dart';
 import 'package:dsh_app/ui/settings/reply_prefs_page.dart';
-import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../account/support.dart' show FixedAccount, sampleBalance, sampleProfile;
 import '../engine_settings/support.dart' as engine;
 import '../phone/support.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
@@ -33,7 +27,6 @@ import '../shell/golden_harness.dart';
 List<Override> _local({bool autoApprove = false}) => [
   activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
   hostsProvider.overrideWith(FixedHosts.new),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(AppSettings(loaded: true, autoApproveCommands: autoApprove))),
 ];
 
@@ -42,39 +35,6 @@ void main() {
 
   // The whole hub at once: 完全权限 for new chats (warning), 后台运行 not yet
   // allowed (warning), one saved SSH host.
-  for (final brightness in Brightness.values) {
-    final mode = brightness == Brightness.dark ? 'dark' : 'light';
-    testWidgets('settings_hub_full ($mode)', (tester) async {
-      await tester.runAsync(loadGoldenFonts);
-      tester.view.devicePixelRatio = 2;
-      tester.view.physicalSize = const Size(390 * 2, 2420 * 2);
-      tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 24 * 2);
-      tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 24 * 2);
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        goldenApp(
-          home: ProviderScope(
-            overrides: [accountWalletBalanceProvider.overrideWithValue(sampleBalance)],
-            child: const SettingsScreen(),
-          ),
-          brightness: brightness,
-          overrides: [
-            ..._local(autoApprove: true),
-            batteryExemptProvider.overrideWith((ref) async => false),
-            accountProvider.overrideWith(
-              () => FixedAccount(
-                const AccountState(phase: AccountPhase.signedIn, connected: true, profile: sampleProfile),
-              ),
-            ),
-          ],
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_hub_full_$mode.png'));
-    });
-  }
-
   final fs = tempGuestFs();
   goldenBoth(
     'personalization',

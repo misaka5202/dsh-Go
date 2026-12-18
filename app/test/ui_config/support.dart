@@ -5,8 +5,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui_config/ui_config.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -63,16 +61,6 @@ class TestActiveHost extends ActiveHostController {
   void select(HostRef host) => state = host;
 }
 
-class TestRuntime extends LocalRuntimeController {
-  TestRuntime(this.initial);
-
-  final RuntimePhase initial;
-
-  @override
-  LocalRuntimeState build() => LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: initial));
-
-  void setPhase(RuntimePhase phase) => state = LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: phase));
-}
 
 /// Overrides that route every host to [sources] (missing hosts: no source).
 List<Override> sourceOverrides(Map<HostRef, UiConfigSource> sources, {HostRef active = HostRef.local}) => [

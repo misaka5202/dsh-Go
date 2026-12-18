@@ -146,7 +146,7 @@ class _TeamOff extends ConsumerWidget {
     final l10n = context.l10n;
     final bundle = ref.watch(agentTeamBundleProvider);
     final row = bundle.value;
-    final canSwitch = row != null && row.readOnlyReason == null && !ref.watch(localSafeModeProvider);
+    final canSwitch = row != null && row.readOnlyReason == null;
     if (bundle.isLoading && row == null) return const QuietSpinner();
     if (row != null && row.enabled) {
       return EmptyView(

@@ -13,11 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../packages/dsh_client/test/support/fake_dsh.dart';
 import 'support.dart';
 
-class _Local extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => null;
-}
-
 class _HoldCarrier extends DshCarrier {
   _HoldCarrier(this.http);
   final DshHttpCarrier http;
@@ -96,7 +91,6 @@ void main() {
         notifyChannelProvider.overrideWithValue(channel),
         alertSourceFactoryProvider.overrideWithValue((_) => source),
         alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-        localConnectionProvider.overrideWith(_Local.new),
         activeConnectionProvider.overrideWithValue(
           AsyncData(HostConnection(client: client, label: 'Lab', isLocal: false, kind: HostKind.ssh, hostId: 'lab')),
         ),

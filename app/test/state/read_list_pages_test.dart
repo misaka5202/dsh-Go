@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/models_state.dart';
@@ -38,12 +37,11 @@ import '../drawer/support.dart' show FixedPending;
 import '../plugins/native/support.dart' show FakeBridge, contributions;
 import '../plugins/support/fake_plugin_host.dart' show bundleJson, sampleIndex;
 import '../providers/support.dart' show FakeProviderBackend;
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings, runningStatus;
+import '../shell/golden_harness.dart' show FakeSettings;
 import 'read_list_refresh_test.dart'
     show ListHost, listOverrides, switchConnectionProvider, SwitchWorkspaces, SwitchWorkspacePrefs;
 
 List<Override> _chrome() => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
   accountProvider.overrideWith(() => FixedAccount(const AccountState(phase: AccountPhase.signedOut))),
   subscriptionsProvider.overrideWithValue(const AsyncData(SubscriptionsSnapshot(available: false))),

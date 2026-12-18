@@ -8,11 +8,11 @@ import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_insert.dart';
-import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/features_state.dart' show skillsProvider;
 import 'package:dsh_app/state/media_generation.dart' show mediaPluginProvider, MediaPluginState;
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/phone_skill_use.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:flutter/material.dart';
@@ -25,12 +25,6 @@ import 'session_sync_draft_test.dart' as fixture;
 import 'support/harness.dart';
 import 'support/session_sync_host.dart';
 
-class _Local extends LocalConnectionController {
-  _Local(this.connection);
-  final HostConnection connection;
-  @override
-  Future<HostConnection?> build() async => connection;
-}
 class _Host extends ActiveHostController {
   @override
   HostRef build() => HostRef.local;
@@ -99,7 +93,6 @@ void main() {
     usePhoneView(tester);
     mockClipboard(tester);
     final ui = ChatHarness(session: 'S');
-    late HostConnection connection;
     SessionFollowEpoch? observedEpoch;
     final overrides = [
       petScopedStateProvider.overrideWith((ref, scope) => const PetState()),
@@ -107,9 +100,8 @@ void main() {
       mediaPluginProvider.overrideWithValue(MediaPluginState.absent),
       for (final override in ui.overrides)
         if (override.origin != activeConnectionProvider && override.origin != chatProvider &&
-            override.origin != localConnectionProvider) override,
+            override.origin != activeConnectionProvider) override,
       activeHostProvider.overrideWith(_Host.new),
-      localConnectionProvider.overrideWith(() => _Local(connection)),
     ];
     final h = await tester.runAsync(() => HttpOverrides.runWithHttpOverrides(
       () => SyncHarness.start(overrides: overrides, observe: (event) {
@@ -117,8 +109,7 @@ void main() {
       }), RealSyncHttp()));
     if (h == null) fail('Loopback startup failed; see the original runAsync exception');
     try {
-      connection = HostConnection(client: h.client, isLocal: true);
-      await h.container.read(localConnectionProvider.future);
+      h.container.read(activeConnectionProvider);
       h.host.handlers['skills/list'] = (_) => {'ok': true, 'value': {'skills': <Object?>[]}};
       catalogGeneration[h] = h.client.mux.generation!;
       final skills = h.container.listen(skillsProvider('S'), (_, _) {});

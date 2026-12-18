@@ -6,7 +6,6 @@
 
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/wallpaper_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -89,9 +88,6 @@ void main() {
           home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
           brightness: brightness,
           overrides: [
-            localRuntimeProvider.overrideWith(
-              () => shell.FakeRuntime(const LocalRuntimeState(loaded: true, status: shell.runningStatus)),
-            ),
             sessionsProvider.overrideWith(() => shell.FakeSessions(shell.sampleSessions())),
             currentSessionProvider.overrideWith(() => shell.FakeCurrentSession('s2')),
           ],
@@ -154,9 +150,6 @@ void main() {
         home: const SettingsScreen(),
         brightness: Brightness.light,
         overrides: [
-          localRuntimeProvider.overrideWith(
-            () => shell.FakeRuntime(const LocalRuntimeState(loaded: true, status: shell.runningStatus)),
-          ),
         ],
       ),
     );

@@ -48,14 +48,6 @@ class _Client extends DshClient {
   ];
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: '本机', isLocal: true);
-}
-
 void main() {
   group('PhoneTurnLink', () {
     test('a task with one running conversation links only that conversation', () {
@@ -164,9 +156,9 @@ void main() {
     Future<PhoneTurnEndController> make({Set<String> running = const {'s1'}, String? viewed}) async {
       SharedPreferences.setMockInitialValues({});
       native = FakePhoneNative(status: phoneStatus(taskActive: false))..install();
-      container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(_Client(running)))]);
+      container = ProviderContainer(overrides: []);
       addTearDown(container.dispose);
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       if (viewed != null) container.read(currentSessionProvider.notifier).select(viewed);
       container.read(appForegroundProvider.notifier).set(false);
       container.listen(phoneTurnEndProvider, (_, _) {});
@@ -341,7 +333,6 @@ void main() {
           notifyChannelProvider.overrideWithValue(channel),
           alertSourceFactoryProvider.overrideWithValue((_) => local),
           alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-          localConnectionProvider.overrideWith(() => _Local(conn.client)),
           activeConnectionProvider.overrideWithValue(AsyncData(conn)),
         ],
       );

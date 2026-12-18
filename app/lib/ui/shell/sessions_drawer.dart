@@ -10,12 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/runtime_bridge.dart';
-import '../../runtime/runtime_state.dart';
-import '../../runtime/local_footprint.dart';
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
-import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/drawer_view_state.dart';
 import '../../state/session_attention_state.dart';
@@ -31,13 +27,11 @@ import '../common/pressable.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
-import '../onboarding/local_install.dart';
+import '../remote/remote_screen.dart';
 import '../modes/mode_switch.dart';
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/network_details_sheet.dart' show showRemoteNetworkDetails;
-import '../safe_mode/engine_failure_card.dart';
-import '../safe_mode/safe_mode_banner.dart';
 import '../share/share_entry.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -180,10 +174,6 @@ class SessionsDrawer extends ConsumerWidget {
                   ),
                 ),
               ),
-      ),
-      SafeModeBanner(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        onDetails: () => onOpen(DrawerDestination.engine),
       ),
       SessionSearchBar(onClose: onClose),
       // The workspace switcher (once the host's workspace list has
@@ -845,46 +835,15 @@ class _EmptyState extends ConsumerWidget {
     final l10n = context.l10n;
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
-    final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    if (EngineFailureCard.visibleFor(status)) {
-      return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
-    }
-    final view = switch (status.phase) {
-      RuntimePhase.running => EmptyView(
-        compact: true,
-        icon: AppIcons.chat,
-        title: l10n.shellNoChatsYet,
-        message: l10n.shellNewChatsHint,
-      ),
-      RuntimePhase.starting => EmptyView(
-        compact: true,
-        icon: AppIcons.loading,
-        title: l10n.shellEngineStarting,
-        message: l10n.shellChatsAfterStarting,
-      ),
-      RuntimePhase.installed || RuntimePhase.error => EmptyView(
+    return _Centered(
+      child: EmptyView(
         compact: true,
         icon: AppIcons.power,
         title: l10n.shellEngineNotRunning,
-        message: l10n.shellChatsAfterStarting,
-        actionLabel: l10n.shellStartEngine,
-        onAction: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context))),
+        actionLabel: l10n.commonRemoteHost,
+        onAction: () => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen()))),
       ),
-      RuntimePhase.notInstalled when status.runtimeMissing => EmptyView(
-        compact: true,
-        icon: AppIcons.thisPhone,
-        title: l10n.localEnvNotInstalled,
-        actionLabel: l10n.phoneEngineInstallRuntime,
-        onAction: () => unawaited(openLocalInstall(context)),
-      ),
-      _ => EmptyView(
-        compact: true,
-        icon: AppIcons.power,
-        title: l10n.shellEngineNotRunning,
-        message: l10n.shellEngineStatusHint,
-      ),
-    };
-    return _Centered(child: view);
+    );
   }
 }
 
@@ -971,7 +930,7 @@ class IdentityBar extends ConsumerWidget {
     final host = ref.watch(activeHostProvider);
     final name = ref.watch(hostNameProvider(host)) ?? (host.isLocal ? l10n.commonThisPhone : l10n.commonRemoteHost);
     final view = watchHostStatus(ref, host);
-    final link = host.kind == HostKind.relay ? ref.watch(hostLinkStatusProvider(host)).value : null;
+    final HostLinkStatus? link = null;
     final path = link?.isConnected == true ? link?.network?.path ?? link?.path : null;
     final statusLabel = path == null ? view.label : path.label;
     final tint = hostKindTint(host.kind);

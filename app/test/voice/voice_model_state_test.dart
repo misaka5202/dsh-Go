@@ -219,17 +219,6 @@ class _Engine {
   List<String> get calls => [for (final (e, _) in carrier.calls) e];
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient? Function() client;
-
-  @override
-  Future<HostConnection?> build() async {
-    final c = client();
-    return c == null ? null : HostConnection(client: c, isLocal: true);
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
@@ -259,7 +248,6 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         voiceModelPlatformProvider.overrideWithValue(platform),
-        localConnectionProvider.overrideWith(() => _Local(client ?? () => connected ? engine.client : null)),
       ],
     );
     addTearDown(c.dispose);
@@ -279,7 +267,7 @@ void main() {
     final events = <VoiceModelEvent>[];
     c.listen(voiceModelProvider, (_, _) {}, fireImmediately: true);
     c.read(voiceModelProvider.notifier).events.listen(events.add);
-    await c.read(localConnectionProvider.future);
+    c.read(activeConnectionProvider);
     return events;
   }
 
@@ -423,12 +411,12 @@ void main() {
       ..enabled = true
       ..preparation = {'phase': 'standby'};
     current = null;
-    c.invalidate(localConnectionProvider);
-    await c.read(localConnectionProvider.future);
+    c.invalidate(activeConnectionProvider);
+    c.read(activeConnectionProvider);
     expect(c.read(voiceModelProvider).status, VoiceModelStatus.waiting);
     current = second.client;
-    c.invalidate(localConnectionProvider);
-    await c.read(localConnectionProvider.future);
+    c.invalidate(activeConnectionProvider);
+    c.read(activeConnectionProvider);
     final s = await settle(c, (s) => s.status == VoiceModelStatus.ready);
     expect(s.wanted, isFalse);
   });

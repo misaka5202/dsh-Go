@@ -10,21 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/app_info.dart';
 import '../../state/star_prompt.dart' show starLinkOpenerProvider;
-import '../../state/update_state.dart';
 import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../update/update_tiles.dart';
 import 'settings_widgets.dart';
-
-/// The installed version as the app shows it: `0.9.6 (10271234)`.
-String installedVersionLabel(WidgetRef ref) {
-  // What Android reports as installed (the compiled-in constant until it does).
-  final installed = ref.watch(appUpdateProvider.select((s) => s.current));
-  return installed.build == null ? installed.name : '${installed.name} (${installed.build})';
-}
 
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
@@ -34,17 +25,11 @@ class AboutPage extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    final version = installedVersionLabel(ref);
     return AppPage.list(
       title: l10n.hubAbout,
       children: [
         SettingsSection(
           children: [
-            SettingsTile(
-              spot: Spots.version,
-              value: Text(version, style: AppType.tabular(theme.textTheme.bodyMedium!)),
-            ),
-            const AppUpdateTiles(),
             SettingsTile(
               key: const ValueKey('settings-star'),
               spot: Spots.star,
@@ -57,7 +42,7 @@ class AboutPage extends ConsumerWidget {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: AppInfo.name,
-                applicationVersion: version,
+                applicationVersion: AppInfo.version,
                 applicationIcon: const Padding(padding: EdgeInsets.all(12), child: BrandMark(size: 56, tile: true)),
                 applicationLegalese: AppInfo.disclaimer,
               ),

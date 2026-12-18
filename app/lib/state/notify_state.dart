@@ -318,7 +318,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     // Watching the phone task from the start, wherever alerts are (web mode too), so the turn
     // that drove the phone is known when it ends (_onAlert).
     ref.listen(phoneTurnEndProvider, (_, _) {});
-    ref.listen(localConnectionProvider, (_, next) {
+    ref.listen(activeConnectionProvider, (_, next) {
       _attach(HostRef.local, next.value);
     }, fireImmediately: true);
     ref.listen(activeConnectionProvider, (_, next) {
@@ -443,11 +443,9 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   HostRef? _remoteRef(HostConnection connection) {
     final id = connection.hostId;
     if (connection.isLocal || id == null) return null;
-    final active = ref.read(activeHostProvider);
     return switch (connection.kind) {
       HostKind.local => null,
       HostKind.ssh => HostRef.ssh(id),
-      HostKind.relay => HostRef.relay(id, name: active.id == id ? active.name : null),
     };
   }
 

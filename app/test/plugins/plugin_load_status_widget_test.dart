@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
-import 'package:dsh_app/ui/engine/log_view.dart';
 import 'package:dsh_app/ui/plugins/plugin_load_status.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -15,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
-import '../shell/golden_harness.dart' show FakeRuntime;
 import 'seats/support.dart' show FixedHost;
 import 'support/fake_plugin_host.dart';
 
@@ -59,8 +56,6 @@ Future<void> _pump(
       overrides: [
         pluginInventoryProvider.overrideWith((ref) async => read != null ? await read() : _snapshot(inventory!)),
         activeHostProvider.overrideWith(() => FixedHost(host)),
-        localRuntimeLogsProvider.overrideWithBuild((ref, notifier) => const ['plugin load log line']),
-        localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -153,20 +148,7 @@ void main() {
     expect(c.read(composeInboxProvider).single.text, '/dsh-go-guide 插件能做什么？装第三方插件要注意什么？');
   });
 
-  testWidgets('partial load exposes the exact failing row and no invented runtime cause', (tester) async {
-    await _pump(tester, inventory: _inventory());
-    expect(find.text('加载状态'), findsOneWidget);
-    expect(find.text('部分生效 · 1 / 2 个组件运行中'), findsOneWidget);
-    expect(find.text('include:panel'), findsOneWidget);
-    expect(find.text('加载失败'), findsOneWidget);
-    expect(find.text('主机未返回运行时错误详情，请查看引擎日志。'), findsOneWidget);
-    expect(find.text('元数据诊断'), findsNothing);
-    await tester.tap(find.text('引擎日志'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LogView), findsOneWidget);
-  });
-
-  testWidgets('healthy and disabled bundles take no additional layout space', (tester) async {
+    testWidgets('healthy and disabled bundles take no additional layout space', (tester) async {
     await _pump(tester, inventory: _inventory(panel: 'active'));
     expect(tester.getSize(find.byType(PluginLoadStatus)).height, 0);
     await _pump(
@@ -205,14 +187,7 @@ void main() {
     expect(find.text('Invalid title map at /title'), findsOneWidget);
   });
 
-  testWidgets('remote failure never opens the local engine log', (tester) async {
-    await _pump(tester, inventory: _inventory(), host: const HostRef.ssh('development'));
-    expect(find.text('请在这台主机上查看引擎日志。'), findsOneWidget);
-    expect(find.text('引擎日志'), findsNothing);
-    expect(find.byType(LogView), findsNothing);
-  });
-
-  testWidgets('refresh clears a resolved load problem without polling', (tester) async {
+    testWidgets('refresh clears a resolved load problem without polling', (tester) async {
     var inventory = _inventory();
     var reads = 0;
     await _pump(

@@ -4,7 +4,6 @@ import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
@@ -19,18 +18,6 @@ void main() {
     Map<String, Object?>? device,
   }) => DiagnosticsSnapshot(
     at: DateTime(2026, 10, 31, 18, 2, 3),
-    status: RuntimeStatus(
-      phase: RuntimePhase.running,
-      abi: 'arm64-v8a',
-      bundledVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
-      installedVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
-      dshVersion: '0.2.1-rc.4',
-      nodeVersion: '24.22.1',
-      baseUrl: 'http://127.0.0.1:4512',
-      token: 'launch-token-secret-value',
-      currentExecutionMode: 'proot',
-      launchSelectedMode: 'proot',
-    ),
     settings: const AppSettings(apiKey: 'sk-verysecretvalue123', themeMode: ThemeMode.dark, phoneStorage: true),
     native: NativeDiagnostics(
       app: {'versionName': '1.0.6', 'versionCode': 10311700, 'abi': 'arm64-v8a'},
@@ -50,7 +37,6 @@ void main() {
     connection: connection,
     performance: performance,
     engineLog: engineLog,
-    failureLog: failureLog,
     appErrors: errors,
   );
 

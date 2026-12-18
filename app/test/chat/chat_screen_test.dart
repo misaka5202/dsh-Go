@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show SemanticsAction;
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_quote.dart';
@@ -43,10 +41,6 @@ ProviderContainer containerOf(WidgetTester tester) =>
 ScrollPosition listPosition(WidgetTester tester) =>
     tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.position;
 
-class _StartingRuntime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() => const LocalRuntimeState(status: RuntimeStatus(phase: RuntimePhase.starting));
-}
 
 class _InteractionChat extends FakeChatController {
   _InteractionChat(String sessionId) : super(sessionId, const ChatState(loading: false));
@@ -153,17 +147,7 @@ void main() {
     expect(find.text('对话同步中断'), findsOneWidget);
   });
 
-  testWidgets('local startup has its own header and empty-state copy', (tester) async {
-    usePhoneView(tester);
-    final harness = ChatHarness(connected: false, runtime: _StartingRuntime.new);
-    await tester.pumpWidget(testApp(const ChatScreen(), overrides: [...harness.overrides]));
-    await pumpFrames(tester);
-    expect(find.text('正在启动'), findsOneWidget);
-    expect(find.text('正在启动引擎…'), findsOneWidget);
-    expect(find.text('未连接'), findsNothing);
-  });
-
-  testWidgets('a failed local connection offers reconnect', (tester) async {
+    testWidgets('a failed local connection offers reconnect', (tester) async {
     usePhoneView(tester);
     final harness = ChatHarness(connected: false);
     await tester.pumpWidget(

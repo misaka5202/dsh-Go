@@ -25,14 +25,6 @@ class _Client extends DshClient {
   }
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: 'local', isLocal: true);
-}
-
 ChatAlert _end(String id) => ChatAlert(
   host: HostRef.local,
   sessionId: id,
@@ -54,9 +46,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     client = _Client();
     native = FakePhoneNative()..install();
-    container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     if (viewed != null) container.read(currentSessionProvider.notifier).select(viewed);
     container.read(appForegroundProvider.notifier).set(false);
     container.listen(phoneTurnEndProvider, (_, _) {});

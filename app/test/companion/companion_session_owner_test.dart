@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/companion/companion_state.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -79,10 +78,6 @@ class _Selection extends WorkspacePrefsController {
   Future<String?> selection() async => await (pending ?? Future.value(selected));
 }
 
-class _Runtime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() => const LocalRuntimeState(loaded: true);
-}
 
 class _Room {
   _Room() {
@@ -95,7 +90,6 @@ class _Room {
         sessionsProvider.overrideWith(_Lists.new),
         workspacesProvider.overrideWith(_Workspaces.new),
         workspacePrefsProvider.overrideWith(() => selection),
-        localRuntimeProvider.overrideWith(_Runtime.new),
       ],
     );
     container.read(activeConnectionProvider);

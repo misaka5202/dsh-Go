@@ -2,7 +2,6 @@
 // 全部功能 before the cards moved to 设置 still opens the same page: every
 // such id resolves through the settings index.
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
@@ -40,9 +39,6 @@ void main() {
         ),
         brightness: Brightness.light,
         overrides: [
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-          ),
           settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
         ],
       ),

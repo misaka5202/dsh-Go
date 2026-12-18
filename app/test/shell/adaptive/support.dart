@@ -3,7 +3,6 @@
 // conversation of test/chat/support/run_info_fixture.dart as 's1', a list of
 // conversations for the sidebar, the layout choices fixed.
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/adaptive_layout_state.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/balance_state.dart';
@@ -135,8 +134,6 @@ List<Override> homeOverrides({
   ChatState Function(String id)? chat,
 }) => [
   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeConnection)),
-  localConnectionProvider.overrideWith(NoLocalEngine.new),
-  localRuntimeProvider.overrideWith(StaticRuntime.new),
   modelCatalogProvider.overrideWith((ref) async => testCatalog),
   attachmentPickerProvider.overrideWithValue(FakePicker()),
   settingsProvider.overrideWith(() => TestSettings()),

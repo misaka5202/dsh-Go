@@ -24,11 +24,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../pets/overlay_channel.dart';
 import '../pets/pet_prefs.dart';
-import '../runtime/background_net.dart' show backgroundSettingsProvider;
-import '../runtime/runtime_bridge.dart' show RuntimePhase;
-import '../runtime/runtime_state.dart';
+import '../platform/background_net.dart' show backgroundSettingsProvider;
+import '../platform/platform_bridge.dart';
+import '../platform/battery_exemption.dart';
 import '../ui/chat/voice/voice_bridge.dart' show VoicePermission;
-import 'engine_control.dart';
 import 'notify_state.dart';
 import 'phone_state.dart';
 import 'settings_state.dart';
@@ -262,7 +261,7 @@ class SystemAccessDriver implements AccessDriver {
 
   @override
   Future<AccessReadings> read() async {
-    final bridge = ref.read(runtimeBridgeProvider);
+    final bridge = ref.read(platformBridgeProvider);
     final phone = ref.read(phoneProvider.notifier);
     final pet = ref.read(petOverlayProvider.notifier);
     final info = _safe(() => ref.read(backgroundSettingsProvider.future));
@@ -310,7 +309,7 @@ class SystemAccessDriver implements AccessDriver {
 
   @override
   Future<bool> open(AccessItem item, {bool again = false}) async {
-    final bridge = ref.read(runtimeBridgeProvider);
+    final bridge = ref.read(platformBridgeProvider);
     final opened = await _safe<bool>(() async {
       switch (item) {
         case AccessItem.mic:
@@ -534,23 +533,16 @@ class AccessSetupController extends Notifier<AccessSetup> {
       }
     }
 
-    var restart = false;
     if (features.contains(AccessFeature.files) && readings.storage == true && !ref.read(settingsProvider).phoneStorage) {
       await attempt(() => ref.read(settingsProvider.notifier).setPhoneStorage(true));
-      restart = true;
     }
-    var restarting = false;
     if (features.contains(AccessFeature.phone) && !ref.read(phoneProvider).status.enabled) {
-      restarting = (await attempt(() => ref.read(phoneProvider.notifier).setEnabled(true)))?.restarting ?? false;
+      await attempt(() => ref.read(phoneProvider.notifier).setEnabled(true));
     }
     if (features.contains(AccessFeature.phone)) {
       // The pick's 确认方式, if it didn't go in then; still pending after this,
       // it goes in on the next read of the policies.
       await attempt(ref.read(phoneProvider.notifier).applyPendingConfirmMode);
-    }
-    final phase = ref.read(localRuntimeProvider).status.phase;
-    if (restart && !restarting && (phase == RuntimePhase.running || phase == RuntimePhase.starting)) {
-      unawaited(EngineControl.restart(ref.container));
     }
     if (features.contains(AccessFeature.pet)) {
       // The pet itself, or the floating window has nothing to show (a light

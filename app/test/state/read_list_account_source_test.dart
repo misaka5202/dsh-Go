@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -14,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../account/support.dart' show FakeAccountApi, ApiSwitch, apiSwitchProvider, signedInView, signedOutView;
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings;
+import '../shell/golden_harness.dart' show FakeSettings;
 import 'read_list_refresh_test.dart' show ListHost, FixedHost, SwitchConnection, switchConnectionProvider;
 
 class _BoundApi extends DshAccountApi {
@@ -54,15 +52,6 @@ void main() {
         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
         apiSwitchProvider.overrideWith(() => ApiSwitch(api)),
         accountApiProvider.overrideWith((ref) => ref.watch(apiSwitchProvider)),
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(
-            const LocalRuntimeState(
-              loaded: true,
-              status: RuntimeStatus(phase: RuntimePhase.running, installedVersion: 'v1'),
-            ),
-          ),
-        ),
-        localReadListRootProvider.overrideWithValue(const AsyncData('/canonical-root')),
         settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
       ],
     );

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dsh_app/pets/overlay_channel.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/state/workshop_dependencies.dart';
-import 'package:dsh_app/update/update_http.dart';
+import 'package:dsh_app/download/update_http.dart';
 import 'package:dsh_app/workshop/workshop_http.dart';
 import 'package:dsh_app/workshop/workshop_models.dart';
 import 'package:dsh_app/workshop/workshop_receipt.dart';

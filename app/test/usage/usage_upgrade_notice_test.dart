@@ -10,8 +10,6 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:dsh_app/ui/settings/privacy_page.dart';
@@ -247,10 +245,6 @@ void main() {
               clock: () => now,
               http: http,
               onResumes: (r) => resume = r,
-              runtime: const LocalRuntimeState(
-                loaded: true,
-                status: RuntimeStatus(phase: RuntimePhase.installed, installedVersion: 'r1', bundledVersion: 'r1'),
-              ),
             ),
             settingsProvider.overrideWith(
               () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),

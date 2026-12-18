@@ -395,7 +395,6 @@ class _ActivePluginList extends PluginListActivation {
 
 List<Override> engineOverrides(DshClient? client, {bool local = true, AppSettings? settings}) => [
   activeConnectionProvider.overrideWithValue(AsyncData(client == null ? null : fakeConnection(client, local: local))),
-  localSafeModeProvider.overrideWithValue(false),
   settingsProvider.overrideWith(() => FakeSettings(settings ?? const AppSettings(loaded: true))),
   pluginListActiveProvider.overrideWith(_ActivePluginList.new),
   // Live engine settings, not the read-list display cache: its identity

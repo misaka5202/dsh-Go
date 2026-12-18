@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import '../update/update_http.dart';
+import '../download/update_http.dart';
 import 'workshop_models.dart';
 
 /// Public downloads and authenticated API calls share this no-redirect

@@ -7,18 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../remote/link_status.dart';
 import '../remote/network_watch.dart';
-import '../remote/relay/relay_backend.dart';
 import '../remote/ssh/ssh_link.dart';
 import '../remote/ssh/ssh_transport.dart';
-import '../runtime/runtime_bridge.dart';
-import '../runtime/runtime_state.dart';
 import 'hosts_state.dart';
-import 'permission_default_repair.dart';
-import 'provider_backend.dart';
-import 'provider_keys.dart';
-import 'settings_state.dart';
 
-/// A connected DSH host: the on-device engine, an SSH host or a relay device.
+/// A connected DSH host: the on-device engine or an SSH host.
 class HostConnection {
   const HostConnection({
     required this.client,
@@ -35,7 +28,7 @@ class HostConnection {
   /// A fixed label (tests); null builds it from [kind] and [name].
   final String? _label;
 
-  /// The host's own name (SSH / relay); null for 本机 or when not known.
+  /// The host's own name (SSH); null for 本机 or when not known.
   final String? name;
 
   /// Shown in the chat header: "本机", "电脑 · SSH", "家里的 Mac · 远程".
@@ -50,105 +43,9 @@ class HostConnection {
   final String? workingDirectory;
 }
 
-typedef LocalClientConnector = Future<DshClient> Function({required Uri baseUri, required String token});
-
-/// [DshClient.connect]; tests swap it to decide when a connect finishes.
-final localClientConnectorProvider = Provider<LocalClientConnector>(
-  (ref) =>
-      ({required baseUri, required token}) =>
-          DshClient.connect(baseUri: baseUri, token: token, backgroundLists: true, startMux: false),
-);
 
 /// Connects to the local `dsh web` once the native runtime reports it running.
-class LocalConnectionController extends AsyncNotifier<HostConnection?> {
-  @override
-  Future<HostConnection?> build() async {
-    // This build's ref: `ref` always points at the newest build, so only
-    // `r.mounted` tells that a token change superseded this one.
-    final r = ref;
-    // Riverpod's own retries give up after a while; resume and network
-    // changes try a failed connect again.
-    final kicks = r.read(networkKicksProvider).listen((_) {
-      if (r.mounted && state.hasError && !state.isLoading) r.invalidateSelf();
-    });
-    r.onDispose(() => unawaited(kicks.cancel()));
-    final endpoint = r.watch(
-      localRuntimeProvider.select((s) {
-        final st = s.status;
-        return st.phase == RuntimePhase.running ? (st.baseUrl, st.token) : (null, null);
-      }),
-    );
-    final (baseUrl, token) = endpoint;
-    if (baseUrl == null || token == null) return null;
 
-    final client = await r.read(localClientConnectorProvider)(baseUri: Uri.parse(baseUrl), token: token);
-    if (!r.mounted) {
-      await client.close();
-      return null;
-    }
-    r.onDispose(() => unawaited(client.close()));
-    (Object, StackTrace)? readyFailure;
-    final ready = client.mux.ready(timeout: const Duration(seconds: 20));
-    unawaited(
-      ready.then<void>(
-        (_) {},
-        onError: (Object error, StackTrace stack) {
-          readyFailure = (error, stack);
-          // Error/retry states retain their previous value. Retire our published
-          // connection before closing it, without changing an unpublished build.
-          if (r.mounted && identical(state.value?.client, client)) {
-            state = const AsyncData(null);
-          }
-          unawaited(client.close());
-        },
-      ),
-    );
-
-    // Keep DSH's own credential store in sync with the key saved in the app.
-    r.listen(settingsProvider.select((s) => s.apiKey), (prev, next) {
-      if (next == prev) return;
-      if (next.isNotEmpty) {
-        unawaited(_pushKey(client, next));
-      } else if (prev != null && prev.isNotEmpty) {
-        unawaited(client.clearProviderKey().catchError((_) {}));
-      }
-    });
-    final apiKey = r.read(settingsProvider).apiKey;
-    if (apiKey.isNotEmpty) await _pushKey(client, apiKey);
-    if (!r.mounted) return null;
-    if (readyFailure case final failure?) Error.throwWithStackTrace(failure.$1, failure.$2);
-    final connection = HostConnection(client: client, isLocal: true);
-    // HTTP is usable now; keep build pending so ready failures retain Riverpod's retry policy.
-    state = AsyncData(connection);
-    await ready;
-    if (!r.mounted) return null;
-    // Custom providers' keys kept on the phone go back in where the engine
-    // lost them; never awaited (the catalog refreshes when they land).
-    unawaited(
-      healProviderKeys(
-        ClientProviderBackend(client, isLocal: true, hostLabel: appL10n.commonThisPhone),
-        r.read(providerKeyVaultProvider),
-      ).catchError((_) => const <String>[]),
-    );
-    // An Auto default an older app saved keeps DSH's permission presets from
-    // starting; it comes out once, with a restart.
-    unawaited(clearAutoDefaultPreset(r.container));
-
-    return connection;
-  }
-
-  Future<void> _pushKey(DshClient client, String key) async {
-    try {
-      await client.setProviderKey(key);
-    } catch (_) {
-      // Rejected when the launch environment already provides the key; harmless.
-    }
-  }
-}
-
-final localConnectionProvider = AsyncNotifierProvider<LocalConnectionController, HostConnection?>(
-  LocalConnectionController.new,
-);
 
 // ── Remote links ─────────────────────────────────────────────────────────────
 
@@ -197,32 +94,6 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       });
       ref.onDispose(() => unawaited(link.close()));
       return link;
-    case HostKind.relay:
-      final backend = ref.watch(relayBackendProvider);
-      final link = RelayHostLink(
-        backend: backend,
-        hostId: host.id,
-        // Fresh presence straight from the server (the account list on the
-        // remote page refreshes on its own).
-        resolveHost: () async {
-          final hosts = await backend.listHosts(refresh: true);
-          for (final h in hosts) {
-            if (h.id == host.id) return h;
-          }
-          return null;
-        },
-        kicks: ref.read(networkKicksProvider),
-      );
-      final statuses = link.statuses.listen((status) {
-        if (status.phase == HostLinkPhase.failed && status.error?.kind == HostLinkErrorKind.notLoggedIn) {
-          unawaited(ref.read(relayAccountProvider.notifier).recheck());
-        }
-      });
-      ref.onDispose(() {
-        unawaited(statuses.cancel());
-        unawaited(link.close());
-      });
-      return link;
   }
 });
 
@@ -242,7 +113,6 @@ final hostNameProvider = Provider.autoDispose.family<String?, HostRef>((ref, hos
   return switch (host.kind) {
     HostKind.local => appL10n.commonThisPhone,
     HostKind.ssh => ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.name)),
-    HostKind.relay => ref.watch(relayAccountProvider.select((a) => a.value?.hostById(host.id)?.name)) ?? host.name,
   };
 });
 
@@ -534,14 +404,14 @@ final activeConnectionProvider = Provider<AsyncValue<HostConnection?>>((ref) {
 AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
   switch (host.kind) {
     case HostKind.local:
-      return ref.watch(localConnectionProvider);
+      // Legacy placeholder with no engine behind it: nothing is connected.
+      return const AsyncData(null);
     case HostKind.ssh:
-      final known = ref.watch(hostsProvider.select((s) => !s.loaded || s.sshById(host.id) != null));
-      if (!known) return ref.watch(localConnectionProvider);
       final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
       if (!loaded) return const AsyncLoading();
-      return ref.watch(remoteConnectionProvider(host));
-    case HostKind.relay:
+      // A host that no longer exists has nothing to connect to.
+      final exists = ref.watch(hostsProvider.select((s) => s.sshById(host.id) != null));
+      if (!exists) return const AsyncData(null);
       return ref.watch(remoteConnectionProvider(host));
   }
 }

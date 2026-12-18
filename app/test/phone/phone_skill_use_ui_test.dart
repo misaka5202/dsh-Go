@@ -25,13 +25,6 @@ class _Session extends CurrentSessionController {
   @override
   String? build() => 'S';
 }
-class _Local extends LocalConnectionController {
-  _Local(this.connection);
-  final HostConnection connection;
-  @override
-  Future<HostConnection?> build() async => connection;
-}
-
 const _method = MethodChannel('dsh/phone');
 const _skill = 'phone-task-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const _revision = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -94,10 +87,9 @@ void main() {
         activeHostProvider.overrideWith(_Host.new),
         currentSessionProvider.overrideWith(_Session.new),
         activeConnectionProvider.overrideWithValue(AsyncData(connection)),
-        localConnectionProvider.overrideWith(() => _Local(connection)),
       ]);
       openedContainer = container;
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       prepared = null;
       await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp(
         home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () async {

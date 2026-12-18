@@ -6,7 +6,6 @@
 //
 //   flutter test --update-goldens test/landscape/landscape_golden_test.dart
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/session_search.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -28,12 +27,11 @@ import '../chat/support/harness.dart' hide fakeConnection;
 import '../search/support.dart';
 import '../share/support.dart' show firstReply, shareChatState;
 import '../shell/adaptive/support.dart' hide useWindow;
-import '../shell/golden_harness.dart' show FakeCurrentSession, FakeRuntime, FakeSettings, goldenApp, runningStatus;
+import '../shell/golden_harness.dart' show FakeCurrentSession, FakeSettings, goldenApp;
 import '../terminal/support.dart';
 import 'support.dart';
 
 List<Override> _shell() => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, apiKey: testKey))),
 ];
 

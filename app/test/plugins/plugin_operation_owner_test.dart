@@ -54,7 +54,6 @@ void main() {
             switchConnectionProvider.overrideWith(() => SwitchConnection(ah)),
             activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
             readListIdentityProvider.overrideWithValue(null),
-            localSafeModeProvider.overrideWithValue(false),
             marketIndexFetcherProvider.overrideWithValue((url) async => parseMarketIndex(sampleIndex, url)),
           ],
         ),
@@ -122,7 +121,6 @@ void main() {
         switchConnectionProvider.overrideWith(() => SwitchConnection(ah)),
         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
         readListIdentityProvider.overrideWithValue(null),
-        localSafeModeProvider.overrideWithValue(false),
       ],
     );
     addTearDown(c.dispose);

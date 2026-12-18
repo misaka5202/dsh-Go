@@ -3,7 +3,6 @@
 // goldens (light + dark). Regenerate the goldens with
 // `flutter test --update-goldens test/features/features_pages_test.dart`.
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -29,7 +28,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
 import '../plugins/support/fake_plugin_host.dart';
-import '../shell/golden_harness.dart' show FakeRuntime, runningStatus;
 
 final _now = DateTime(2026, 10, 24, 15, 20);
 
@@ -159,7 +157,6 @@ const _permissions = PermissionState(
 /// Fixed data for every feature provider (goldens and navigation).
 List<Override> _fixed({String? current = 's1', bool autoApprove = false}) => [
   activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   sessionsProvider.overrideWith(_Sessions.new),
   currentSessionProvider.overrideWith(() => _Current(current)),
   settingsProvider.overrideWith(() => _Settings(AppSettings(loaded: true, autoApproveCommands: autoApprove))),

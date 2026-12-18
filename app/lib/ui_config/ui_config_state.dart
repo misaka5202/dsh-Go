@@ -13,8 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plugins/seams/seat_models.dart' show SeatOverride, SeatOverrides;
-import '../runtime/runtime_bridge.dart' show RuntimePhase;
-import '../runtime/runtime_state.dart';
 import '../share_code/guest_fs.dart';
 import '../state/appearance_state.dart';
 import '../state/connection_state.dart';
@@ -65,18 +63,7 @@ final uiConfigSourceBuilderProvider = Provider<UiConfigSourceBuilder>((ref) => d
 /// Local: the rootfs file, looked at again on resumes and runtime changes.
 /// Remote: only the active host's, over its open connection.
 UiConfigSource? defaultUiConfigSource(Ref ref, HostRef host) {
-  if (host.isLocal) {
-    final kicks = StreamController<void>.broadcast();
-    ref.onDispose(kicks.close);
-    ref.listen(localRuntimeProvider.select((s) => s.status.phase), (_, _) => kicks.add(null));
-    final resumes = ref.watch(uiLocalKicksProvider).listen(kicks.add);
-    ref.onDispose(resumes.cancel);
-    return LocalUiConfigSource(
-      rootfs: ref.read(uiRootfsResolverProvider),
-      kicks: kicks.stream,
-      mayWrite: () => ref.read(localRuntimeProvider).status.phase != RuntimePhase.installing,
-    );
-  }
+  if (host.isLocal) return null;
   if (ref.watch(activeHostProvider) != host) return null;
   final conn = ref.watch(activeConnectionProvider.select((c) => c.value));
   if (conn == null || conn.isLocal || conn.kind != host.kind || conn.hostId != host.id) return null;
@@ -406,11 +393,4 @@ final uiSeatOverridesProvider = Provider<SeatOverrides>((ref) {
 /// Whether ui.json hides [UiHideItem] on the active host.
 final uiHiddenProvider = Provider.family<bool, UiHideItem>(
   (ref, item) => ref.watch(uiOverridesProvider.select((o) => o.hides(item))),
-);
-
-// ── Skill auto-install hook ─────────────────────────────────────────────────
-
-/// True while the on-device engine is running (the skill installer's cue).
-final uiLocalEngineRunningProvider = Provider<bool>(
-  (ref) => ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running)),
 );

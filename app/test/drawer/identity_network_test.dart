@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/link_status.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/network_details_sheet.dart';
@@ -13,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
 
-const _host = HostRef.relay('workstation');
+const _host = HostRef.ssh('workstation');
 const _name = 'Workstation';
 const _detailsKey = ValueKey('identity-host-details');
 const _switcherKey = ValueKey('identity-host-switcher');
@@ -56,9 +55,6 @@ Future<ProviderContainer> _pump(
           yield status;
           yield* changes;
         }),
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-        ),
       ],
       home: Scaffold(
         body: Builder(

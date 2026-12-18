@@ -8,12 +8,10 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../companion/companion_state.dart';
-import '../runtime/runtime_state.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
-import 'settings_state.dart';
 import 'workspaces_state.dart';
 
 /// Default working directory for sessions created on the phone (inside the rootfs).
@@ -648,17 +646,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       checkCurrent: checkCurrent,
     );
     checkCurrent();
-    // Safe mode keeps the default preset: the agent there repairs the engine
-    // with a full shell already, and every command should still be asked.
-    final safeMode = ref.read(localRuntimeProvider).status.inSafeMode;
-    if (autoApprove && conn.isLocal && !safeMode && ref.read(settingsProvider).autoApproveCommands) {
-      try {
-        await conn.client.setPermissionPreset(created.sessionId, 'danger-full-access');
-      } catch (_) {
-        // Keep the default preset if the command is unavailable.
-      }
-    }
-    checkCurrent();
+    // The default preset stays: the agent asks for every command.
     unawaited(refresh());
     return created.sessionId;
   }

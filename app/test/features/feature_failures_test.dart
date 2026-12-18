@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -34,15 +32,6 @@ class _Settings extends SettingsController {
   }
 }
 
-class _Runtime extends LocalRuntimeController {
-  _Runtime(this.safe);
-  final bool safe;
-  @override
-  LocalRuntimeState build() => LocalRuntimeState(
-    loaded: true,
-    status: RuntimeStatus(phase: RuntimePhase.running, mode: safe ? EngineMode.safe : EngineMode.normal),
-  );
-}
 
 class _Host extends ActiveHostController {
   _Host(this.host);
@@ -109,7 +98,6 @@ void main() {
       await _pump(tester, page, [
         activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
         settingsProvider.overrideWith(() => _Settings(false)),
-        localRuntimeProvider.overrideWith(() => _Runtime(false)),
         schedulesProvider.overrideWith((ref) async => throw failure),
         jobsProvider.overrideWith((ref, id) => Stream.error(failure)),
         skillsProvider.overrideWith((ref, id) async => throw failure),
@@ -131,7 +119,6 @@ void main() {
       await _pump(tester, const PermissionPage(), [
         activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
         settingsProvider.overrideWith(() => _Settings(true)),
-        localRuntimeProvider.overrideWith(() => _Runtime(safe)),
         permissionStateProvider.overrideWith((ref, id) async => _permission),
       ]);
       final selected = find.ancestor(
@@ -161,7 +148,6 @@ void main() {
           AsyncData(HostConnection(client: client, label: '本机', isLocal: true)),
         ),
         settingsProvider.overrideWith(() => _Settings(true)),
-        localRuntimeProvider.overrideWith(() => _Runtime(false)),
         permissionStateProvider.overrideWith((ref, id) async => _permission),
       ]);
       await tester.tap(find.text('工作区内修改'));
@@ -181,7 +167,6 @@ void main() {
     await _pump(tester, const PermissionPage(), [
       activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, label: '本机', isLocal: true))),
       settingsProvider.overrideWith(() => _Settings(false)),
-      localRuntimeProvider.overrideWith(() => _Runtime(false)),
       permissionStateProvider.overrideWith((ref, id) async => _permission),
     ]);
     await tester.tap(find.text('完全权限'));
@@ -229,7 +214,6 @@ void main() {
     await _pump(tester, const Scaffold(body: FeatureOffline()), [
       activeConnectionProvider.overrideWithValue(const AsyncData(null)),
       activeHostProvider.overrideWith(() => _Host(HostRef.local)),
-      localRuntimeProvider.overrideWith(() => throw StateError('must not watch native runtime')),
     ]);
     expect(find.text('没能连上引擎'), findsOneWidget);
     expect(find.byType(QuietSpinner), findsNothing);

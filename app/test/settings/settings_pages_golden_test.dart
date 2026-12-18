@@ -4,8 +4,7 @@
 //
 //   flutter test --update-goldens test/settings
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/platform/battery_exemption.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -36,9 +35,6 @@ void main() {
         ),
         brightness: Brightness.light,
         overrides: [
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-          ),
           settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
           accountProvider.overrideWith(
             () =>
@@ -56,10 +52,6 @@ void main() {
     'diagnostics',
     () => const DiagnosticsPage(),
     overrides: () => [
-      localRuntimeProvider.overrideWith(
-        () => FakeRuntime(const LocalRuntimeState(loaded: true, status: _runningCompatible)),
-      ),
-      localRuntimeLogsProvider.overrideWithBuild((ref, notifier) => sampleLogs),
       settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
     ],
   );
@@ -83,9 +75,6 @@ void main() {
       child: const SettingsScreen(),
     ),
     overrides: () => [
-      localRuntimeProvider.overrideWith(
-        () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-      ),
       settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
       accountProvider.overrideWith(
         () => FixedAccount(const AccountState(phase: AccountPhase.signedIn, connected: true, profile: sampleProfile)),
@@ -94,18 +83,3 @@ void main() {
   );
 }
 
-/// [runningStatus] as the native side reports a running engine: the process
-/// it observes, launched compatibly.
-const _runningCompatible = RuntimeStatus(
-  phase: RuntimePhase.running,
-  abi: 'arm64-v8a',
-  bundledVersion: 'r1-dsh0.2.0-rc.2-node24.22.1-ubuntu24.04.5-a45b1e8964a3',
-  installedVersion: 'r1-dsh0.2.0-rc.2-node24.22.1-ubuntu24.04.5-a45b1e8964a3',
-  dshVersion: '0.2.0-rc.2',
-  nodeVersion: '24.22.1',
-  baseUrl: 'http://127.0.0.1:3080',
-  token: 'golden-token',
-  currentExecutionMode: 'proot',
-  launchSelectedMode: 'proot',
-  launchSpawned: true,
-);

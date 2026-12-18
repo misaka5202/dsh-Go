@@ -26,23 +26,15 @@ class _Client extends DshClient {
   Future<void> cancel(String sessionId) async => cancelled.add(sessionId);
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: '本机', isLocal: true);
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('停止 on the overlay cancels the turn running on the local engine', () async {
     final native = FakePhoneNative(status: phoneStatus(taskActive: true))..install();
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
 
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();
@@ -67,9 +59,9 @@ void main() {
       };
       final native = FakePhoneNative(status: status())..install();
       final client = _Client();
-      final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+      final container = ProviderContainer(overrides: []);
       addTearDown(container.dispose);
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       container.listen(phoneStopWatcherProvider, (_, _) {});
       await pumpEventQueue();
 
@@ -96,9 +88,9 @@ void main() {
 
     final native = FakePhoneNative(status: status(active: true))..install();
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();
 
@@ -133,9 +125,9 @@ void main() {
       };
       final native = FakePhoneNative(status: status(1, initiallyModern, false))..install();
       final client = _Client();
-      final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+      final container = ProviderContainer(overrides: []);
       addTearDown(container.dispose);
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       container.listen(phoneStopWatcherProvider, (_, _) {});
       await pumpEventQueue();
       if (!initiallyModern) {
@@ -169,9 +161,9 @@ void main() {
       };
       final native = FakePhoneNative(status: status(false))..install();
       final client = _Client();
-      final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+      final container = ProviderContainer(overrides: []);
       addTearDown(container.dispose);
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       container.listen(phoneStopWatcherProvider, (_, _) {});
       await pumpEventQueue();
       native.push(status(true));
@@ -188,9 +180,9 @@ void main() {
     };
     final native = FakePhoneNative(status: status(false, true))..install();
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();
     native.push(status(true, false));
@@ -206,9 +198,9 @@ void main() {
     };
     final native = FakePhoneNative(status: status(3, false))..install();
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();
     expect(native.listening, isTrue);
@@ -241,9 +233,9 @@ void main() {
   test('invalid initial status revision cannot establish a stop watcher baseline', () async {
     final native = FakePhoneNative(status: {...phoneStatus(), 'statusRevision': '1'})..install();
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
+    container.read(activeConnectionProvider);
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();
     expect(native.listening, isFalse);
@@ -266,9 +258,9 @@ void main() {
       }
       final native = FakePhoneNative(status: status(false, null))..install();
       final client = _Client(extraRunning: true);
-      final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+      final container = ProviderContainer(overrides: []);
       addTearDown(container.dispose);
-      await container.read(localConnectionProvider.future);
+      container.read(activeConnectionProvider);
       container.listen(phoneStopWatcherProvider, (_, _) {});
       await pumpEventQueue();
       native.push(status(true, source));
@@ -295,7 +287,7 @@ void main() {
 
   test('without the native side nothing is watched', () async {
     final client = _Client();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: []);
     addTearDown(container.dispose);
     container.listen(phoneStopWatcherProvider, (_, _) {});
     await pumpEventQueue();

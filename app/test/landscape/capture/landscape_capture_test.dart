@@ -8,12 +8,9 @@
 // (test/landscape/landscape_golden_test.dart and friends); this is the
 // before / after camera.
 
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -21,28 +18,19 @@ import 'package:dsh_app/ui/chat/model_sheet.dart' show ModelChip;
 import 'package:dsh_app/ui/chat/usage_sheet.dart' show ContextRing;
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart' show WhaleSprites;
 import 'package:dsh_app/ui/cordis/cordis_page.dart';
-import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/files/files_page.dart';
 import 'package:dsh_app/ui/onboarding/api_key_page.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
-import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
-import 'package:dsh_app/ui/onboarding/welcome_page.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/terminal/terminal_page.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/state/session_search.dart';
-import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
-import 'package:dsh_app/ui/bots/bot_sheets.dart' show confirmDelete;
-import 'package:dsh_app/ui/replay/replay_page.dart';
 import 'package:dsh_app/ui/share/share_panel.dart';
 import 'package:dsh_app/ui/shell/session_search_page.dart';
-import 'package:dsh_app/ui/update/update_sheet.dart';
-import 'package:dsh_app/update/release.dart';
-import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -54,10 +42,9 @@ import '../../chat/support/sample_chat.dart';
 import '../../cordis/support.dart';
 import '../../files/support/files_harness.dart';
 import '../../phone/harness.dart';
-import '../../phone/support.dart' show FakePhoneNative, PhoneTestRuntime, runningRuntime;
+import '../../phone/support.dart' show FakePhoneNative;
 import '../../shell/adaptive/support.dart';
 import '../../shell/golden_harness.dart';
-import '../../replay/support/rich_conversation.dart';
 import '../../search/support.dart';
 import '../../share/support.dart' show firstReply, shareChatState;
 import '../../terminal/support.dart';
@@ -106,7 +93,6 @@ void capture(
 const _key = 'sk-4c1f0e7b9a2d4e6f8a1b3c5d7e9fa3f9';
 
 List<Override> _shellOverrides() => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, apiKey: _key))),
 ];
 
@@ -204,7 +190,6 @@ void main() {
     },
   );
   capture('all_features', (_) => _golden(const AllFeaturesPage(), overrides: _shellOverrides()));
-  capture('engine', (_) => _golden(const EngineScreen(), overrides: _shellOverrides()));
   capture('remote', (_) => _golden(const RemoteScreen(), overrides: _shellOverrides()));
   capture(
     'files',
@@ -216,7 +201,7 @@ void main() {
     return goldenApp(
       home: const PhoneControlScreen(),
       brightness: Brightness.light,
-      overrides: phoneOverrides(PhoneTestRuntime(const LocalRuntimeState(loaded: true, status: runningRuntime))),
+      overrides: phoneOverrides(),
     );
   }, before: (tester, _) => settlePhone(tester));
   capture(
@@ -244,26 +229,6 @@ void main() {
     );
   }, before: _tapOpen);
   capture(
-    'update_sheet',
-    (_) => _golden(
-      _Launcher(showUpdateSheet),
-      overrides: [..._shellOverrides(), appUpdateProvider.overrideWith(_Update.new)],
-    ),
-    before: _tapOpen,
-  );
-  capture(
-    'confirm_dialog',
-    (_) => testApp(_Launcher((context) => confirmDelete(context, title: '删除这个任务？', body: '删除后不能恢复，历史记录也会一起清掉。'))),
-    before: _tapOpen,
-  );
-  capture('replay', (_) {
-    final asset = richAsset();
-    return testApp(
-      ReplayPage(share: richConversation(), assets: {asset.id: asset}, autoplay: false, preview: false),
-      overrides: [settingsProvider.overrideWith(() => TestSettings())],
-    );
-  });
-  capture(
     'session_search',
     (_) => _golden(
       SessionSearchPage(now: searchNow),
@@ -278,21 +243,11 @@ void main() {
   );
 
   // ── Onboarding ───────────────────────────────────────────────────────────
-  capture('welcome', (_) => _golden(WelcomePage(onStart: () {})));
   capture(
     'setup',
     (_) => _golden(
-      OnboardingProgress(step: 1, steps: 2, child: RuntimeSetupPage(onDone: () {})),
+      OnboardingProgress(step: 1, steps: 2, child: const SizedBox(height: 200)),
       overrides: [
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(
-            const LocalRuntimeState(
-              loaded: true,
-              status: RuntimeStatus(phase: RuntimePhase.installing, bundledVersion: 'r1'),
-              progress: RuntimeProgressEvent(step: 'extract', done: 48234496, total: 120586240),
-            ),
-          ),
-        ),
       ],
     ),
   );
@@ -349,22 +304,4 @@ Future<void> _tapOpen(WidgetTester tester, Win _) async {
 }
 
 /// An update on offer (the fixture release), nothing downloading.
-class _Update extends AppUpdateController {
-  @override
-  AppUpdateState build() {
-    final release = parseGithubRelease(jsonDecode(File('test/update/fixtures/github_release.json').readAsStringSync()));
-    return AppUpdateState(
-      loaded: true,
-      current: AppVersion.tryParse('1.0.0+1')!,
-      flavor: ApkFlavor.arm64,
-      check: UpdateCheckPhase.available,
-      latest: release,
-      total: release.apkFor(ApkFlavor.arm64)!.size,
-    );
-  }
-
-  @override
-  Future<void> get ready async {}
-}
-
 DateTime _now() => DateTime(2026, 10, 24, 15, 0);

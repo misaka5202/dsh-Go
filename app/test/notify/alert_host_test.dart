@@ -1,7 +1,6 @@
 // The in-app half: banner over any page, tap routing (notification or banner),
 // and the "is the chat on screen" signal (lib/ui/notify/chat_alert_host.dart).
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -22,15 +21,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../chat/support/harness.dart';
 import '../shell/golden_harness.dart' as shell;
 import 'support.dart';
-
-class _Local extends LocalConnectionController {
-  _Local(this.connection);
-
-  final HostConnection connection;
-
-  @override
-  Future<HostConnection?> build() async => connection;
-}
 
 /// The drawer's workspace switcher would open a socket on the fake host.
 class _Workspaces extends WorkspacesController {
@@ -89,7 +79,6 @@ void main() {
                 ),
               ),
         overrides: [
-          localRuntimeProvider.overrideWith(StaticRuntime.new),
           settingsProvider.overrideWith(() => shell.FakeSettings(const AppSettings(loaded: true))),
           sessionsProvider.overrideWith(_Sessions.new),
           workspacesProvider.overrideWith(_Workspaces.new),
@@ -97,7 +86,6 @@ void main() {
           notifyChannelProvider.overrideWithValue(channel),
           alertSourceFactoryProvider.overrideWithValue((_) => source),
           alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(seconds: 1))),
-          localConnectionProvider.overrideWith(() => _Local(conn)),
           activeConnectionProvider.overrideWithValue(AsyncData(conn)),
         ],
       ),

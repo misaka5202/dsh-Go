@@ -3,7 +3,6 @@
 import 'dart:async';
 
 import 'package:dsh_app/state/account_state.dart';
-import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -181,11 +180,6 @@ class ApiSwitch extends Notifier<AccountApi?> {
 
 final apiSwitchProvider = NotifierProvider<ApiSwitch, AccountApi?>(() => ApiSwitch(null));
 
-class NoConnection extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => null;
-}
-
 class FakeOnboardingPrefs extends OnboardingPrefsController {
   @override
   OnboardingPrefs build() => const OnboardingPrefs(loaded: true, welcomeSeen: true);
@@ -222,7 +216,6 @@ List<Override> accountOverrides({AccountApi? api, AccountBrowser? browser, int? 
   accountApiProvider.overrideWith((ref) => ref.watch(apiSwitchProvider)),
   accountBrowserProvider.overrideWithValue(browser ?? FakeBrowser()),
   accountEngineStarterProvider.overrideWithValue(() async {}),
-  localConnectionProvider.overrideWith(NoConnection.new),
   onboardingPrefsProvider.overrideWith(FakeOnboardingPrefs.new),
   settingsProvider.overrideWith(FakeSettings.new),
 ];

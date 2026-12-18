@@ -4,7 +4,6 @@
 //
 //   flutter test --update-goldens test/settings/search/settings_search_golden_test.dart
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/search/settings_search_page.dart';
@@ -19,7 +18,6 @@ import '../../shell/golden_harness.dart';
 List<Override> _overrides() => [
   activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
   hostsProvider.overrideWith(FixedHosts.new),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
 

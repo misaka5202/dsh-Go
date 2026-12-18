@@ -9,8 +9,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/phone/phone_channel.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/usage/usage_ledger.dart';
 import 'package:dsh_app/usage/usage_net.dart';
@@ -19,7 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../shell/golden_harness.dart' show FakeRuntime;
 
 class _Received {
   _Received(this.method, this.path, this.headers, this.body);
@@ -88,14 +85,6 @@ void main() {
           resume = onResume;
           return () => resume = null;
         }),
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(
-            const LocalRuntimeState(
-              loaded: true,
-              status: RuntimeStatus(phase: RuntimePhase.running, currentExecutionMode: 'proot'),
-            ),
-          ),
-        ),
         phoneChannelProvider.overrideWithValue(_NoPhone()),
       ],
     );

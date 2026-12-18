@@ -5,8 +5,6 @@ import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/remote/link_status.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -22,22 +20,12 @@ const _privateError = HostLinkError(
   detail: 'token=private-token SHA256:private-fingerprint',
 );
 
-class _Runtime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() => const LocalRuntimeState(loaded: true);
-}
 
 class _Settings extends SettingsController {
   @override
   AppSettings build() => const AppSettings(loaded: true);
 }
 
-class _Bridge extends RuntimeBridge {
-  @override
-  Stream<RuntimeEvent> get events => const Stream.empty();
-  @override
-  Future<List<String>> logs({int lines = 500}) async => const [];
-}
 
 class _Channel extends DiagnosticsChannel {
   @override
@@ -67,11 +55,6 @@ class _Hosts extends HostsController {
       ),
     ],
   );
-}
-
-class _Local extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => throw _privateError;
 }
 
 class _Link implements HostLink {
@@ -128,10 +111,7 @@ ProviderContainer _observed(HostRef host, _Link link) {
       hostsProvider.overrideWith(_Hosts.new),
       hostNameProvider.overrideWith((ref, host) => 'private-host-name'),
       hostLinkProvider.overrideWith((ref, host) => link),
-      localConnectionProvider.overrideWith(_Local.new),
-      localRuntimeProvider.overrideWith(_Runtime.new),
       settingsProvider.overrideWith(_Settings.new),
-      runtimeBridgeProvider.overrideWithValue(_Bridge()),
       diagnosticsChannelProvider.overrideWithValue(_Channel()),
     ],
   );
@@ -143,11 +123,11 @@ ProviderContainer _observed(HostRef host, _Link link) {
 }
 
 void main() {
-  for (final host in [HostRef.local, const HostRef.ssh('private-host-id'), const HostRef.relay('private-host-id')]) {
+  for (final host in [HostRef.local, const HostRef.ssh('private-host-id')]) {
     test('diagnostics capture existing ${host.kind.name} status without private connection text', () async {
       final link = _Link(
-        step: host.kind == HostKind.relay ? HostLinkStep.connect : HostLinkStep.startDsh,
-        errorKind: host.kind == HostKind.relay ? HostLinkErrorKind.hostOffline : HostLinkErrorKind.dshTimeout,
+        step: HostLinkStep.startDsh,
+        errorKind: HostLinkErrorKind.dshTimeout,
       );
       final c = _observed(host, link);
       await until(c, activeConnectionProvider, (value) => value.hasError, what: 'observed failure');
@@ -182,7 +162,7 @@ void main() {
     });
   }
 
-  for (final host in [HostRef.local, const HostRef.ssh('private-host-id'), const HostRef.relay('private-host-id')]) {
+  for (final host in [HostRef.local, const HostRef.ssh('private-host-id')]) {
     test('exporting diagnostics does not initialize an unobserved ${host.kind.name} connection or link', () async {
       var connectionReads = 0;
       var linkBuilds = 0;
@@ -197,9 +177,7 @@ void main() {
             linkBuilds++;
             return _Link();
           }),
-          localRuntimeProvider.overrideWith(_Runtime.new),
           settingsProvider.overrideWith(_Settings.new),
-          runtimeBridgeProvider.overrideWithValue(_Bridge()),
           diagnosticsChannelProvider.overrideWithValue(_Channel()),
         ],
       );
@@ -221,9 +199,7 @@ void main() {
           builds++;
           return const AsyncData<HostConnection?>(null);
         }),
-        localRuntimeProvider.overrideWith(_Runtime.new),
         settingsProvider.overrideWith(_Settings.new),
-        runtimeBridgeProvider.overrideWithValue(_Bridge()),
         diagnosticsChannelProvider.overrideWithValue(_Channel()),
       ],
     );
@@ -252,9 +228,7 @@ void main() {
           connectionReads++;
           return const AsyncData<HostConnection?>(null);
         }),
-        localRuntimeProvider.overrideWith(_Runtime.new),
         settingsProvider.overrideWith(_Settings.new),
-        runtimeBridgeProvider.overrideWithValue(_Bridge()),
         diagnosticsChannelProvider.overrideWithValue(_Channel()),
       ],
     );

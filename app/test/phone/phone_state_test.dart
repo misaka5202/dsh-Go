@@ -3,8 +3,6 @@
 
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:flutter/services.dart';
@@ -17,13 +15,9 @@ import 'support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late PhoneTestRuntime runtime;
-
-  ProviderContainer make({RuntimeStatus engine = runningRuntime, HostRef host = HostRef.local}) {
-    runtime = PhoneTestRuntime(LocalRuntimeState(loaded: true, status: engine));
+  ProviderContainer make({HostRef host = HostRef.local}) {
     final c = ProviderContainer(
       overrides: [
-        localRuntimeProvider.overrideWith(() => runtime),
         activeHostProvider.overrideWith(() => FixedActiveHost(host)),
       ],
     );
@@ -187,23 +181,9 @@ void main() {
     expect(r.restarting, isTrue);
     expect(native.callsOf('setEnabled').single.arguments, {'enabled': true});
     expect(c.read(phoneProvider).status.enabled, isTrue);
-    expect(runtime.stops, 1);
-    expect(runtime.starts, ['start']);
   });
 
-  test('turning on with the engine stopped does not start it', () async {
-    FakePhoneNative(status: phoneStatus(enabled: false)).install();
-    final c = make(engine: const RuntimeStatus(phase: RuntimePhase.installed));
-    c.read(phoneProvider);
-    await settle();
-    final r = await c.read(phoneProvider.notifier).setEnabled(true);
-    await settle();
-    expect(r.ok, isTrue);
-    expect(r.restarting, isFalse);
-    expect(runtime.starts, isEmpty);
-  });
-
-  test('a refused setEnabled changes nothing', () async {
+    test('a refused setEnabled changes nothing', () async {
     final native = FakePhoneNative(status: phoneStatus(enabled: false))
       ..accept = false
       ..install();
@@ -216,28 +196,8 @@ void main() {
     expect(native.callsOf('setEnabled'), hasLength(1));
     expect(c.read(phoneProvider).status.enabled, isFalse);
     expect(c.read(phoneProvider).toggling, isFalse);
-    expect(runtime.stops, 0);
   });
 
-  test('safe mode: blocks turning on, turns off without a restart', () async {
-    final native = FakePhoneNative(status: phoneStatus(enabled: false))..install();
-    final c = make(engine: safeRuntime);
-    c.read(phoneProvider);
-    await settle();
-    expect(c.read(phoneBlockerProvider), PhoneBlocker.safeMode);
-    final on = await c.read(phoneProvider.notifier).setEnabled(true);
-    expect(on.ok, isFalse);
-    expect(native.callsOf('setEnabled'), isEmpty);
-
-    native.push(phoneStatus(enabled: true));
-    await settle();
-    final off = await c.read(phoneProvider.notifier).setEnabled(false);
-    await settle();
-    expect(off.ok, isTrue);
-    expect(off.restarting, isFalse);
-    expect(runtime.stops, 0);
-    expect(runtime.starts, isEmpty);
-  });
 
   test('a remote host is a blocker; the local one is not', () async {
     FakePhoneNative().install();

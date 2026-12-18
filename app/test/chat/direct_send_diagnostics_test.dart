@@ -6,8 +6,6 @@ import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -26,7 +24,7 @@ import '../diagnostics/support/zip_reader.dart';
 const _session = 'SYNTHETIC_SESSION_PRIVATE';
 const _text = 'SYNTHETIC_PROMPT_PRIVATE';
 const _ssh = HostRef.ssh('SYNTHETIC_HOST_SSH_PRIVATE');
-const _relay = HostRef.relay('SYNTHETIC_HOST_RELAY_PRIVATE', name: 'SYNTHETIC_RELAY_NAME_PRIVATE');
+const _relay = HostRef.ssh('SYNTHETIC_HOST_RELAY_PRIVATE');
 const _writerHeld = DshRemoteException(
   'session/writer-held',
   'SYNTHETIC_MESSAGE_PRIVATE token=SYNTHETIC_TOKEN_PRIVATE',
@@ -207,24 +205,12 @@ class _Peer {
   );
 }
 
-class _Runtime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() => const LocalRuntimeState(loaded: true);
-}
 
 class _Settings extends SettingsController {
   @override
   AppSettings build() => const AppSettings(loaded: true);
 }
 
-class _Bridge extends RuntimeBridge {
-  @override
-  Stream<RuntimeEvent> get events => const Stream.empty();
-  @override
-  Future<List<String>> logs({int lines = 500}) async => const [];
-  @override
-  Future<RuntimeLogSnapshot> logSnapshot({int lines = 300}) async => const RuntimeLogSnapshot([], 0);
-}
 
 class _Diagnostics extends DiagnosticsChannel {
   @override
@@ -291,9 +277,7 @@ class _Harness {
           reads.links++;
           throw StateError('diagnostics must not open an unobserved link');
         }),
-        localRuntimeProvider.overrideWith(_Runtime.new),
         settingsProvider.overrideWith(_Settings.new),
-        runtimeBridgeProvider.overrideWithValue(_Bridge()),
         diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
         phoneChannelProvider.overrideWithValue(_Phone()),
         voiceSettingsProvider.overrideWith(_Voice.new),

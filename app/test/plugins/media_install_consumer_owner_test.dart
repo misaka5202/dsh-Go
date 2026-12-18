@@ -5,7 +5,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/settings/media_settings_page.dart';
-import 'package:dsh_app/update/version.dart';
+import 'package:dsh_app/download/version.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,7 +65,6 @@ void main() {
           switchConnectionProvider.overrideWith(() => SwitchConnection(ah)),
           activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
           readListIdentityProvider.overrideWithValue(null),
-          localSafeModeProvider.overrideWithValue(false),
           marketIndexFetcherProvider.overrideWithValue((url) async => parseMarketIndex(sampleIndex, url)),
           officialMarketFetcherProvider.overrideWithValue(() async => officialFixtureMarket()),
           npmIntegrityProvider.overrideWithValue((name, _) async => officialFixtureMarket().byName[name]?.listing?.integrity),

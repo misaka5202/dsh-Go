@@ -2,12 +2,8 @@
 // confirmation's hold key and disclaimer, the 「已解除限制」 tag, 确认方式's
 // 「这些由你来操作」 lines, and first run's 确认方式 sheet.
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
-import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
-import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/phone/hold_to_confirm.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/phone/phone_unlock_page.dart';
@@ -15,8 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../access/support.dart';
-import '../shell/golden_harness.dart';
 import 'harness.dart';
 import 'support.dart';
 
@@ -95,43 +89,4 @@ void main() {
     expect(tester.widgetList(find.descendant(of: yours, matching: find.byType(ListPageRow))), hasLength(2));
   });
 
-  testWidgets('first run\'s 确认方式: the note and the key keep the sheet\'s gutters', (tester) async {
-    SharedPreferences.setMockInitialValues({PhoneController.disclosureKey: true});
-    FakePhoneNative(status: phoneStatus(enabled: false)).install();
-    usePhoneSurface(tester);
-    await tester.pumpWidget(
-      goldenApp(
-        home: AccessStepPage(onDone: () {}),
-        brightness: Brightness.light,
-        overrides: [
-          ...accessOverrides(FakeAccessDriver(offPhone)),
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.installing))),
-          ),
-          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
-        ],
-      ),
-    );
-    // Read now, so the accepted disclosure is known before the tap.
-    containerOf(tester).read(phoneProvider);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('access-feature-phone')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('phone-mode-always')));
-    await tester.pumpAndSettle();
-    final card = tester.getRect(find.byKey(const ValueKey('phone-mode-choices')));
-    final note = tester.getRect(find.byKey(const ValueKey('phone-mode-auto-note')));
-    final key = tester.getRect(find.byKey(const ValueKey('phone-mode-confirm')));
-    final sheet = tester.getRect(find.byType(BottomSheet));
-    // The note's box (its margin included) spans the sheet like the card's.
-    expect(note.left, sheet.left);
-    expect(note.right, sheet.right);
-    expect(key.left - sheet.left, closeTo(sheet.right - key.right, 0.5));
-    expect(card.left - sheet.left, closeTo(sheet.right - card.right, 0.5));
-    // Both marks on one vertical line, as far in as the icons start.
-    final ask = tester.getRect(find.byKey(const ValueKey('phone-mode-ask-mark')));
-    final auto = tester.getRect(find.byKey(const ValueKey('phone-mode-always-mark')));
-    expect(ask.center.dx, auto.center.dx);
-    expect(tester.takeException(), isNull);
-  });
 }

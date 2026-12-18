@@ -1,8 +1,6 @@
 // Pumps a phone-control page with the fake native side, a recording runtime
 // and a fixed active host.
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
@@ -16,14 +14,12 @@ import '../shell/golden_harness.dart';
 import 'support.dart';
 
 class PhoneHarness {
-  PhoneHarness(this.native, this.runtime);
+  PhoneHarness(this.native);
 
   final FakePhoneNative? native;
-  final PhoneTestRuntime runtime;
 }
 
-List<Override> phoneOverrides(PhoneTestRuntime runtime, {HostRef host = HostRef.local}) => [
-  localRuntimeProvider.overrideWith(() => runtime),
+List<Override> phoneOverrides({HostRef host = HostRef.local}) => [
   activeHostProvider.overrideWith(() => FixedActiveHost(host)),
   hostsProvider.overrideWith(FixedHosts.new),
 ];
@@ -34,7 +30,6 @@ Future<PhoneHarness> pumpPhone(
   Widget home, {
   FakePhoneNative? native,
   bool missingNative = false,
-  RuntimeStatus engine = runningRuntime,
   HostRef host = HostRef.local,
   Size size = const Size(390, 2400),
   Brightness brightness = Brightness.light,
@@ -50,16 +45,15 @@ Future<PhoneHarness> pumpPhone(
   } else {
     fake.install();
   }
-  final runtime = PhoneTestRuntime(LocalRuntimeState(loaded: true, status: engine));
   await tester.pumpWidget(
     goldenApp(
       home: home,
       brightness: brightness,
-      overrides: phoneOverrides(runtime, host: host),
+      overrides: phoneOverrides(host: host),
     ),
   );
   await settlePhone(tester);
-  return PhoneHarness(fake, runtime);
+  return PhoneHarness(fake);
 }
 
 /// Lets channel replies land (they are real async messages) and frames build.

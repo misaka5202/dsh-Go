@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 
 import '../companion/companion_pack.dart';
 import '../pets/pet_library.dart';
-import '../update/downloader.dart';
-import '../update/installer.dart';
-import '../update/update_config.dart' show DownloadUrl;
-import '../update/update_http.dart';
+import '../download/downloader.dart';
+import '../download/installer.dart';
+import '../download/update_config.dart' show DownloadUrl;
+import '../download/update_http.dart';
 import 'workshop_client.dart';
 import 'workshop_export.dart';
 import 'workshop_http.dart';
@@ -18,7 +18,7 @@ import 'workshop_models.dart';
 import 'workshop_preview.dart';
 import 'workshop_receipt.dart';
 
-export '../update/downloader.dart' show CancelToken, DownloadProgress;
+export '../download/downloader.dart' show CancelToken, DownloadProgress;
 
 /// A local row can have a per-package failure without hiding its neighbours.
 sealed class WorkshopLocalEntry {

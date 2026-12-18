@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -20,13 +19,6 @@ class _Client extends DshClient {
 
   @override
   Future<List<SessionSummary>> listSessions() async => [notify.session('s1', running: true)];
-}
-
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: 'local', isLocal: true);
 }
 
 void main() {
@@ -71,7 +63,6 @@ void main() {
     notifyChannel = notify.FakeNotifyChannel();
     container = ProviderContainer(
       overrides: [
-        localConnectionProvider.overrideWith(() => _Local(client)),
         notifyChannelProvider.overrideWithValue(notifyChannel),
         alertSourceFactoryProvider.overrideWithValue((_) => source),
         alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),

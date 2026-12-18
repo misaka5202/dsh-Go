@@ -5,7 +5,6 @@
 
 import 'dart:convert';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -18,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings;
+import '../shell/golden_harness.dart' show FakeSettings;
 import 'support.dart';
 
 Workspace _w(String id, String title, {String? path}) =>
@@ -38,7 +37,6 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         activeConnectionProvider.overrideWithValue(AsyncData(conn)),
-        localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
         settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
       ],
     );

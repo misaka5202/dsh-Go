@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
@@ -79,7 +78,6 @@ void main() {
               activeConnectionProvider.overrideWithValue(AsyncData(conn)),
               readListIdentityProvider.overrideWithValue(null),
               settingsProvider.overrideWith(() => _Settings(!fallback)),
-              localRuntimeProvider.overrideWith(StaticRuntime.new),
               deviceTimeZoneProvider.overrideWith((ref) async => 'Asia/Shanghai'),
               // Deliberately no sessionsProvider override: build, create,
               // createForConnection and workspace fallback are all production.

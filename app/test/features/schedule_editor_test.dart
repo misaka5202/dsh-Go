@@ -11,7 +11,6 @@ import 'dart:io';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/chat/widgets/question_card.dart';
 import 'package:dsh_app/ui/chat/widgets/schedule_question_body.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/models_state.dart';
@@ -117,7 +116,6 @@ void main() {
     activeHostProvider.overrideWith(_ActiveHost.new),
     sessionsProvider.overrideWith(() => sessions),
     settingsProvider.overrideWith(_Settings.new),
-    localRuntimeProvider.overrideWith(StaticRuntime.new),
     deviceTimeZoneProvider.overrideWith((ref) async => 'Asia/Shanghai'),
     hostWorkspacesProvider.overrideWith(
       (ref) async => const [

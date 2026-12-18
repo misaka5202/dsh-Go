@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -171,7 +170,7 @@ void main() {
     });
 
     testWidgets('on DSH Remote, which takes no files: the question and the note', (tester) async {
-      await pumpPage(tester, host: const HostRef.relay('r'));
+      await pumpPage(tester, host: const HostRef.ssh('r'));
       await tester.tap(find.byTooltip('问 AI'));
       await tester.pumpAndSettle();
       final request = _container(tester).read(composeInboxProvider).single;
@@ -198,9 +197,6 @@ void main() {
           brightness: Brightness.light,
           overrides: [
             activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
-            localRuntimeProvider.overrideWith(
-              () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-            ),
             settingsProvider.overrideWith(() => settings),
             ...overrides,
           ],
@@ -270,9 +266,6 @@ void main() {
           overrides: [
             activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
             activeConnectionProvider.overrideWithValue(AsyncData(fakeHost(client))),
-            localRuntimeProvider.overrideWith(
-              () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-            ),
             settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
           ],
         ),

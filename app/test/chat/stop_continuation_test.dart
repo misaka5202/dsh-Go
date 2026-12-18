@@ -23,11 +23,6 @@ class _Selection extends Notifier<AsyncValue<HostConnection?>> {
 
 final _selection = NotifierProvider<_Selection, AsyncValue<HostConnection?>>(_Selection.new);
 
-class _Local extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => ref.watch(_selection).value;
-}
-
 class _Call {
   _Call(this.endpoint, this.args);
   final String endpoint;
@@ -216,7 +211,6 @@ class _Harness {
     container = ProviderContainer(
       overrides: [
         activeConnectionProvider.overrideWith((ref) => ref.watch(_selection)),
-        if (pets) localConnectionProvider.overrideWith(_Local.new),
       ],
     );
     container.listen(chatProvider('S'), (_, _) {});

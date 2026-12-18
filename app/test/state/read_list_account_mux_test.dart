@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -15,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../plugins/support/fake_plugin_host.dart';
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings;
+import '../shell/golden_harness.dart' show FakeSettings;
 import 'read_list_refresh_test.dart' show FixedHost, ListHost;
 
 // All identity, account, catalog, cache and mux classes are production classes.
@@ -123,15 +121,6 @@ class _Harness {
         activeHostProvider.overrideWith(FixedHost.new),
         activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
         accountApiProvider.overrideWithValue(api),
-        localRuntimeProvider.overrideWith(
-          () => FakeRuntime(
-            const LocalRuntimeState(
-              loaded: true,
-              status: RuntimeStatus(phase: RuntimePhase.running, installedVersion: 'v1'),
-            ),
-          ),
-        ),
-        localReadListRootProvider.overrideWithValue(const AsyncData('/canonical-root')),
         settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
         accountEngineStarterProvider.overrideWithValue(() async {}),
       ],

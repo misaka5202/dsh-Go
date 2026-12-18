@@ -4,7 +4,6 @@ import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
 import 'package:dsh_app/diagnostics/diagnostics_publish.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +12,6 @@ const _notice = '\n…（诊断文件过长，已截断；完整内容用 设置
 
 DiagnosticsSnapshot _snapshot({List<String> engineLog = const []}) => DiagnosticsSnapshot(
   at: DateTime(2026, 11, 3, 12),
-  status: const RuntimeStatus(phase: RuntimePhase.running, abi: 'arm64-v8a'),
   settings: const AppSettings(),
   native: const NativeDiagnostics(device: {'model': 'budget-test', 'android': '16'}),
   engineLog: engineLog,

@@ -40,15 +40,11 @@ String? _codeOf(String fileText) {
   }
 }
 
-/// Engines an import can go to: 本机 when its engine runs, and the active
-/// remote host when connected. The active host comes first.
+/// Engines an import can go to: the active remote host when connected.
 final importTargetsProvider = Provider.autoDispose<List<ImportTarget>>((ref) {
-  final local = ref.watch(localConnectionProvider).value;
   final active = ref.watch(activeConnectionProvider).value;
-  final safeMode = ref.watch(localSafeModeProvider);
   return [
     if (active != null && !active.isLocal) ImportTarget(active, isActive: true),
-    if (local != null) ImportTarget(local, isActive: active?.isLocal ?? false, safeMode: safeMode),
   ];
 });
 

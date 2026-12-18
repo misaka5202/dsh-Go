@@ -29,14 +29,6 @@ class _Client extends DshClient {
   }
 }
 
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: 'local', isLocal: true);
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Client client;
@@ -58,7 +50,6 @@ void main() {
         notifyChannelProvider.overrideWithValue(channel),
         alertSourceFactoryProvider.overrideWithValue((_) => source),
         alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-        localConnectionProvider.overrideWith(() => _Local(client)),
         activeConnectionProvider.overrideWithValue(AsyncData(connection)),
       ],
     );

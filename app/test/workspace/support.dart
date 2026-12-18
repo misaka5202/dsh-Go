@@ -7,7 +7,6 @@
 
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -17,7 +16,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../shell/golden_harness.dart' show FakeCurrentSession, FakeRuntime, FakeSettings, runningStatus, sampleNow;
+import '../shell/golden_harness.dart' show FakeCurrentSession, FakeSettings, sampleNow;
 
 class FakeWorkspaceHost extends DshCarrier {
   FakeWorkspaceHost({
@@ -379,7 +378,6 @@ List<Override> workspaceOverrides(
   HostConnection? connection,
 }) => [
   activeConnectionProvider.overrideWithValue(AsyncData(connection ?? workspaceHost(host))),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(AppSettings(loaded: true, phoneStorage: phoneStorage))),
   // Live: the real controller over (mocked) shared preferences.
   if (!livePrefs) workspacePrefsProvider.overrideWith(() => FixedWorkspacePrefs(prefs)),

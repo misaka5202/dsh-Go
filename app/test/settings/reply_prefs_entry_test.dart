@@ -1,4 +1,3 @@
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/share_code/guest_fs.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -16,7 +15,7 @@ import '../shell/golden_harness.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final host in [HostRef.local, const HostRef.ssh('pc'), const HostRef.relay('pc')]) {
+  for (final host in [HostRef.local, const HostRef.ssh('pc'), const HostRef.ssh('pc')]) {
     testWidgets('个性化 › 个人偏好 is local only: $host', (tester) async {
       final fs = tempGuest();
       addTearDown(() => fs.root.parent.deleteSync(recursive: true));
@@ -28,9 +27,6 @@ void main() {
           brightness: Brightness.light,
           overrides: [
             activeHostProvider.overrideWith(() => FixedActiveHost(host)),
-            localRuntimeProvider.overrideWith(
-              () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-            ),
             settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
             guestFsProvider.overrideWith((ref) async => fs),
           ],

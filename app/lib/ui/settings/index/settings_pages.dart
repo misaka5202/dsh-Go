@@ -5,7 +5,6 @@
 import 'package:flutter/material.dart';
 
 import '../../account/account_page.dart';
-import '../../engine/engine_screen.dart';
 import '../../engine_settings/engine_settings_hub.dart';
 import '../../engine_settings/runtime_settings_pages.dart';
 import '../../engine_settings/subagent_settings_page.dart';
@@ -59,7 +58,7 @@ Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
   SettingsPageId.phoneAndroidShell => const AndroidShellPage(),
   SettingsPageId.phoneDnd => const PhoneDndPage(),
   SettingsPageId.phoneUnlocks => const PhoneUnlockPage(),
-  SettingsPageId.engine => const EngineScreen(),
+  SettingsPageId.engine => const EngineSettingsHubPage(),
   SettingsPageId.background => const BackgroundGuidePage(),
   SettingsPageId.systemAccess => const SystemAccessPage(),
   SettingsPageId.diagnostics => const DiagnosticsPage(),

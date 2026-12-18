@@ -10,7 +10,6 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/share_code/conversation_share.dart';
 import 'package:dsh_app/state/artifacts.dart' show FilesChannel;
 import 'package:dsh_app/state/chat_state.dart';
@@ -194,8 +193,6 @@ Future<_Panel> _open(
         settingsProvider.overrideWith(() => TestSettings()),
         // No engine: pictures in replies give up at once.
         activeConnectionProvider.overrideWithValue(const AsyncData<HostConnection?>(null)),
-        localConnectionProvider.overrideWith(NoLocalEngine.new),
-        localRuntimeProvider.overrideWith(StaticRuntime.new),
         shareExporterProvider.overrideWithValue(panel.exporter),
         conversationOutProvider.overrideWithValue(panel.out),
         conversationLinkMakerProvider.overrideWithValue(links ? panel.links : null),

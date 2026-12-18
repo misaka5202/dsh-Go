@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
@@ -395,7 +393,6 @@ class ChatHarness {
     this.balance = healthyBalance,
     this.settings = const AppSettings(loaded: true, apiKey: testKey),
     this.catalog,
-    this.runtime,
     this.extra = const [],
     this.newChatCatalogs = false,
     FakePicker? picker,
@@ -410,7 +407,6 @@ class ChatHarness {
   final BalanceResult balance;
   final AppSettings settings;
   final ModelCatalog? catalog;
-  final LocalRuntimeController Function()? runtime;
 
   /// Overrides of providers the harness leaves alone (the active host, updates).
   final List<Override> extra;
@@ -433,9 +429,7 @@ class ChatHarness {
     activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(connected ? fakeConnection : null)),
     // Local-engine features (account sign-in) read the on-device engine
     // directly; there is no native runtime in tests.
-    localConnectionProvider.overrideWith(NoLocalEngine.new),
     // The engine banners (safe mode, failures) read the runtime status.
-    localRuntimeProvider.overrideWith(runtime ?? StaticRuntime.new),
     modelCatalogProvider.overrideWith((ref) async {
       catalogReads++;
       await catalogHold?.future;
@@ -477,11 +471,6 @@ void mockClipboard(WidgetTester tester) {
 Uint8List bytesOf(String path) => File(path).readAsBytesSync();
 
 /// The on-device engine isn't running (no platform channels in tests).
-class NoLocalEngine extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => null;
-}
-
 /// A 4×4 PNG: real bytes, so thumbnails decode in tests.
 final tinyPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGPwTt/yHxkzkC4AAAPnJlH/osXzAAAAAElFTkSuQmCC',
@@ -521,14 +510,3 @@ class FakePicker implements AttachmentPicker {
 }
 
 /// The on-device runtime, running normally (no native side in tests).
-class StaticRuntime extends LocalRuntimeController {
-  @override
-  LocalRuntimeState build() =>
-      const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.running));
-
-  @override
-  Future<void> start() async {}
-
-  @override
-  Future<void> stop() async {}
-}

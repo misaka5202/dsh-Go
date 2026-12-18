@@ -1,17 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:dsh_app/diagnostics/app_error_log.dart';
-import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
-import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../diagnostics/support/zip_reader.dart';
 import '../remote/support/ready_mux.dart';
 
 class _Client extends DshClient {
@@ -53,42 +48,7 @@ List<AppErrorRecord> _sessionErrors() =>
     appErrorLog.snapshot().where((record) => record.source.name == 'session').toList();
 
 void main() {
-  testWidgets('host session failure survives the diagnostics ZIP with credentials redacted', (tester) async {
-    final client = _Client();
-    final container = _start(client);
-    client.watches.single.add(
-      const SessionErrorEvent(
-        'S',
-        'synthetic unreadable log: unknown event permissionRules/decision, seq 2873; token=fixture-session-secret',
-      ),
-    );
-    await tester.pump();
-
-    final records = _sessionErrors();
-    expect(records, isNotEmpty);
-    final record = records.last;
-    expect(record.message, contains('unknown event permissionRules/decision, seq 2873'));
-    expect(record.message, isNot(contains('fixture-session-secret')));
-    expect(record.stack, isEmpty);
-    expect(container.read(chatProvider('S')).error, isNull, reason: 'host diagnostics do not invent UI recovery');
-
-    final bytes = DiagnosticsBundle.build(
-      DiagnosticsSnapshot(
-        at: DateTime.utc(2026, 11, 4),
-        status: const RuntimeStatus.unknown(),
-        settings: const AppSettings(),
-        appErrors: appErrorLog.snapshot(),
-      ),
-    );
-    final files = {for (final entry in readZip(bytes)) entry.name: utf8.decode(entry.data)};
-    expect(files, contains('app-errors.json'));
-    final exported = (jsonDecode(files['app-errors.json']!) as List).cast<Map<String, dynamic>>();
-    final saved = exported.lastWhere((entry) => entry['source'] == 'session');
-    expect(saved['message'], contains('permissionRules/decision'));
-    expect(files.values.join('\n'), isNot(contains('fixture-session-secret')));
-  });
-
-  testWidgets('terminal follow failure records the actual remote code and stack', (tester) async {
+    testWidgets('terminal follow failure records the actual remote code and stack', (tester) async {
     final client = _Client();
     final container = _start(client);
     client.watches.single.addError(

@@ -96,7 +96,6 @@ Future<ProviderContainer> _open(WidgetTester tester, _Client client) async {
         activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(_selectedConnection))),
         currentSessionProvider.overrideWith(() => FixedSession(parentId)),
         modelCatalogProvider.overrideWith((ref) async => testCatalog),
-        localSafeModeProvider.overrideWithValue(false),
         hostSessionsProvider.overrideWithValue(sampleAgentSessions(withTeam: true)),
         teamProvider.overrideWith2((leadId) => FakeTeam(leadId, sampleTeam())),
         installedPluginsProvider.overrideWith(() => FakeInstalled(const [])),

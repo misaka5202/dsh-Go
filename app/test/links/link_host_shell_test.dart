@@ -13,7 +13,6 @@ import 'package:dsh_app/share_code/share_link.dart';
 import 'package:dsh_app/share_code/share_models.dart';
 import 'package:dsh_app/share_code/share_net.dart';
 import 'package:dsh_app/state/connection_state.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -99,7 +98,6 @@ Widget _shell({List<Override> extra = const []}) => ProviderScope(
   overrides: [
     ...extra,
     networkKicksProvider.overrideWithValue(const Stream.empty()),
-    localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
     sessionsProvider.overrideWith(() => FakeSessions(const [])),
   ],
   child: MaterialApp(

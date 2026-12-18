@@ -12,21 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../notify/support.dart' as notify;
 import 'support.dart';
 
-class _Client extends DshClient {
-  _Client() : super(DshConnection(Uri.parse('http://127.0.0.1:9')));
-
-  @override
-  Future<List<SessionSummary>> listSessions() async => [notify.session('s1', running: true)];
-}
-
-class _Local extends LocalConnectionController {
-  _Local(this.client);
-  final DshClient client;
-
-  @override
-  Future<HostConnection?> build() async => HostConnection(client: client, label: 'local', isLocal: true);
-}
-
 class _AlertSource extends notify.FakeAlertSource {
   final pendingOutcome = Completer<TurnOutcome?>();
 
@@ -39,11 +24,14 @@ void main() {
 
   test('the real alert tracker cannot send an old idle result to native finish', () async {
     SharedPreferences.setMockInitialValues({});
-    final client = _Client();
+    final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:1')));
     final native = FakePhoneNative()..install();
-    final container = ProviderContainer(overrides: [localConnectionProvider.overrideWith(() => _Local(client))]);
+    final container = ProviderContainer(overrides: [
+      activeConnectionProvider.overrideWithValue(
+        AsyncData<HostConnection?>(HostConnection(client: client, label: 'pc', isLocal: false)),
+      ),
+    ]);
     addTearDown(container.dispose);
-    await container.read(localConnectionProvider.future);
     container.read(appForegroundProvider.notifier).set(false);
     container.listen(phoneTurnEndProvider, (_, _) {});
     await notify.settle();

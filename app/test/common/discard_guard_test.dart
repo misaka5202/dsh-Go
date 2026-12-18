@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dsh_app/remote/secret_store.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/schedule_editor_state.dart';
@@ -75,7 +74,6 @@ void main() {
     addTearDown(client.close);
     final navigator = await open(tester, const PresetEditorPage(), [
       activeConnectionProvider.overrideWithValue(AsyncData(fakeHost(client))),
-      localRuntimeProvider.overrideWith(StaticRuntime.new),
     ]);
     expect(carrier.argsOf('agentPresets/read'), isNotEmpty);
     expect(find.widgetWithText(TextField, 'You are a coding agent powered by the {{model}} model.'), findsOneWidget);
@@ -129,9 +127,6 @@ void main() {
         overrides: [
           sessionsProvider.overrideWith(() => shell.FakeSessions(shell.sampleSessions())),
           settingsProvider.overrideWith(() => shell.FakeSettings(const AppSettings(loaded: true))),
-          localRuntimeProvider.overrideWith(
-            () => shell.FakeRuntime(const LocalRuntimeState(loaded: true, status: shell.runningStatus)),
-          ),
         ],
       ),
     );
@@ -160,7 +155,6 @@ void main() {
           activeConnectionProvider.overrideWithValue(const AsyncData(null)),
           sessionsProvider.overrideWith(() => shell.FakeSessions(const [])),
           settingsProvider.overrideWith(() => shell.FakeSettings(const AppSettings(loaded: true))),
-          localRuntimeProvider.overrideWith(StaticRuntime.new),
         ],
       ),
     );

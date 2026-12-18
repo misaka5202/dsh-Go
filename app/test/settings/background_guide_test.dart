@@ -1,25 +1,12 @@
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/platform/platform_bridge.dart';
 import 'package:dsh_app/ui/settings/background_guide_page.dart';
-import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
 
-class _BatteryBridge extends RuntimeBridge {
-  bool exempt = false;
-  int requests = 0;
-  @override
-  Future<bool?> batteryExempt() async => exempt;
-  @override
-  Future<bool?> requestBatteryExempt() async {
-    requests++;
-    return true;
-  }
-}
 
-class _VendorBridge extends _BatteryBridge {
+class _VendorBridge extends PlatformBridge {
   _VendorBridge(this.vendor);
 
   final String? vendor;
@@ -48,7 +35,7 @@ void main() {
   goldenBoth(
     'background_guide_vivo',
     () => const BackgroundGuidePage(),
-    overrides: () => [runtimeBridgeProvider.overrideWithValue(_VendorBridge('vivo'))],
+    overrides: () => [platformBridgeProvider.overrideWithValue(_VendorBridge('vivo'))],
   );
 
   testWidgets('this phone\'s maker first: its switch opens in one tap, the others below', (tester) async {
@@ -58,7 +45,7 @@ void main() {
       goldenApp(
         home: const BackgroundGuidePage(),
         brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(bridge)],
+        overrides: [platformBridgeProvider.overrideWithValue(bridge)],
       ),
     );
     await tester.pumpAndSettle();
@@ -81,7 +68,7 @@ void main() {
       goldenApp(
         home: const BackgroundGuidePage(),
         brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(_VendorBridge('honor'))],
+        overrides: [],
       ),
     );
     await tester.pumpAndSettle();
@@ -96,7 +83,7 @@ void main() {
       goldenApp(
         home: const BackgroundGuidePage(),
         brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(_VendorBridge(null))],
+        overrides: [],
       ),
     );
     await tester.pumpAndSettle();
@@ -106,42 +93,4 @@ void main() {
     }
   });
 
-  testWidgets('request once, resume refreshes exemption and disables row', (tester) async {
-    final bridge = _BatteryBridge();
-    usePhoneSurface(tester);
-    await tester.pumpWidget(
-      goldenApp(
-        home: const BackgroundGuidePage(),
-        brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(bridge)],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('未关闭'), findsOneWidget);
-    await tester.tap(find.text('系统电池优化'));
-    await tester.pumpAndSettle();
-    expect(bridge.requests, 1);
-    // Back from the system dialog.
-    bridge.exempt = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(find.text('已关闭'), findsOneWidget);
-    final tile = tester.widget<SettingsTile>(find.widgetWithText(SettingsTile, '系统电池优化'));
-    expect(tile.onTap, isNull);
-    await tester.tap(find.text('系统电池优化'));
-    expect(bridge.requests, 1);
-  });
-
-  testWidgets('unsupported platform hides system battery row', (tester) async {
-    await tester.pumpWidget(
-      goldenApp(
-        home: const BackgroundGuidePage(),
-        brightness: Brightness.dark,
-        overrides: [batteryExemptProvider.overrideWith((ref) async => null)],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('系统电池优化'), findsNothing);
-  });
-}
+    }

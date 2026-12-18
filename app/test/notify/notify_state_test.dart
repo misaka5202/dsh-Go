@@ -15,15 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../phone/support.dart' show FakePhoneNative, phoneStatus;
 import 'support.dart';
 
-class _Local extends LocalConnectionController {
-  _Local(this.connection);
-
-  final HostConnection? connection;
-
-  @override
-  Future<HostConnection?> build() async => connection;
-}
-
 const _ssh = HostRef.ssh('lab');
 
 class _MutableConnection extends Notifier<HostConnection> {
@@ -154,7 +145,6 @@ void main() {
           notifyChannelProvider.overrideWithValue(channel),
           alertSourceFactoryProvider.overrideWithValue((conn) => conn.isLocal ? local : remote),
           alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-          localConnectionProvider.overrideWith(() => _Local(localConn)),
           activeConnectionProvider.overrideWithValue(AsyncData(active ?? localConn)),
         ],
       );
@@ -305,9 +295,9 @@ void main() {
       expect(container.read(currentSessionProvider), 's1');
     });
 
-    for (final kind in [HostKind.ssh, HostKind.relay]) {
+    for (final kind in [HostKind.ssh, HostKind.ssh]) {
       test('$kind current-chat requests become system reminders on background', () async {
-        final host = kind == HostKind.ssh ? _ssh : const HostRef.relay('lab');
+        final host = kind == HostKind.ssh ? _ssh : const HostRef.ssh('lab');
         make(active: fakeHostConnection(local: false, kind: kind, hostId: 'lab'));
         container.read(activeHostProvider.notifier).select(host);
         container.read(currentSessionProvider.notifier).select('r1');
@@ -418,7 +408,6 @@ void main() {
             return remote;
           }),
           alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
-          localConnectionProvider.overrideWith(() => _Local(null)),
           activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(selected))),
         ],
       );

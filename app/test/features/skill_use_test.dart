@@ -4,7 +4,6 @@
 // Goldens: the skill sheet, light and dark. Regenerate with
 // `flutter test --update-goldens test/features/skill_use_test.dart`.
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/composer_insert.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -78,7 +77,6 @@ SessionSummary _summary(String id, {String? origin}) => SessionSummary(
 
 List<Override> _overrides({bool subagent = false, String? selected}) => [
   activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
-  localRuntimeProvider.overrideWith(StaticRuntime.new),
   sessionsProvider.overrideWith(_Sessions.new),
   currentSessionProvider.overrideWith(_Current.new),
   skillsProvider.overrideWith((ref, id) async => _skills),

@@ -61,11 +61,6 @@ class _Client extends DshClient {
   }
 }
 
-class _Local extends LocalConnectionController {
-  @override
-  Future<HostConnection?> build() async => null;
-}
-
 class _Sessions extends SessionsController {
   int creates = 0;
   final list = [session('existing', title: 'Work')];
@@ -102,7 +97,6 @@ void main() {
     container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(_Host.new),
-        localConnectionProvider.overrideWith(_Local.new),
         activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
         sessionsProvider.overrideWith(() => sessions),
         petStateProvider.overrideWithValue(const PetState(target: PetTarget(HostRef.local, 'existing'))),

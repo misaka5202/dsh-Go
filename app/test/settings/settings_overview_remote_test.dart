@@ -5,8 +5,6 @@
 //   flutter test --update-goldens test/settings/settings_overview_remote_test.dart
 
 import 'package:dsh_app/remote/secret_store.dart';
-import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -21,17 +19,13 @@ import '../account/support.dart' show FixedAccount;
 import '../phone/support.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
 
-const _bundled = 'r5-dsh0.2.1-rc.2-node24.22.1-ubuntu24.04.5-b3f6c96ee2f2';
-const _missing = RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: _bundled, abi: 'arm64-v8a');
 const _lab = HostRef.ssh('lab');
 
 List<Override> _overrides({
-  RuntimeStatus runtime = _missing,
   HostRef host = _lab,
   HostLinkPhase link = HostLinkPhase.connected,
   AppSettings settings = const AppSettings(loaded: true),
 }) => [
-  localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: runtime))),
   settingsProvider.overrideWith(() => FakeSettings(settings)),
   accountProvider.overrideWith(() => FixedAccount(const AccountState(phase: AccountPhase.signedOut))),
   activeHostProvider.overrideWith(() => FixedActiveHost(host)),
@@ -89,11 +83,5 @@ void main() {
     expect(find.text('实验室服务器'), findsNothing);
   });
 
-  testWidgets('runtime installed, remote host: sign-in as before', (tester) async {
-    await _pump(tester, _overrides(runtime: runningStatus));
-    expect(find.text('登录 DeepSeek 账号'), findsOneWidget);
-    expect(find.text('实验室服务器'), findsNothing);
-  });
-
-  goldenBoth('settings_remote_only', () => const SettingsScreen(), overrides: _overrides);
+    goldenBoth('settings_remote_only', () => const SettingsScreen(), overrides: _overrides);
 }

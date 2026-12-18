@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 
-import '../update/update_http.dart';
+import '../download/update_http.dart';
 import 'workshop_http.dart';
 import 'workshop_models.dart';
 

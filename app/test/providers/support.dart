@@ -2,7 +2,6 @@
 
 import 'dart:async';
 
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
@@ -16,7 +15,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../account/support.dart' show FixedAccount, sampleProfile;
-import '../shell/golden_harness.dart' show FakeRuntime, FakeSettings, goldenApp, loadGoldenFonts, runningStatus;
+import '../shell/golden_harness.dart' show FakeSettings, goldenApp, loadGoldenFonts;
 
 /// In-memory secure storage for provider keys.
 class MemoryProviderKeyVault implements ProviderKeyVault {
@@ -395,7 +394,6 @@ List<Override> providerOverrides(
   providerKeyVaultProvider.overrideWithValue(vault ?? MemoryProviderKeyVault()),
   settingsProvider.overrideWith(() => FakeSettings(settings)),
   accountProvider.overrideWith(() => FixedAccount(account)),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   activeConnectionProvider.overrideWithValue(
     AsyncData(
       backend == null

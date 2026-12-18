@@ -4,7 +4,6 @@
 // overview card on the same edges; a group's discs share its hue.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/search_capsule.dart';
@@ -35,9 +34,6 @@ void main() {
         overrides: [
           activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
           hostsProvider.overrideWith(FixedHosts.new),
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-          ),
           settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
         ],
       ),

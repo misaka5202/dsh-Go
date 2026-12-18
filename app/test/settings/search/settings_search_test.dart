@@ -5,7 +5,6 @@
 // capsule, ⚙ held down in the drawer).
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -37,7 +36,6 @@ List<String> _ids(String q) => [for (final h in _search(q)) h.spot?.id ?? 'featu
 List<Override> _overrides({HostRef host = HostRef.local}) => [
   activeHostProvider.overrideWith(() => FixedActiveHost(host)),
   hostsProvider.overrideWith(FixedHosts.new),
-  localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
   guidePageReaderProvider.overrideWithValue((asset) async => '# 设置'),
 ];
