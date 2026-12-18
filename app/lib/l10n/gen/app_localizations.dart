@@ -29510,18 +29510,6 @@ abstract class L10n {
   /// **'版本号,关于'**
   String get searchKwVersion;
 
-  /// No description provided for @searchKwUpdate.
-  ///
-  /// In zh, this message translates to:
-  /// **'更新,升级,新版本'**
-  String get searchKwUpdate;
-
-  /// No description provided for @searchKwUpdateAuto.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动更新,检查更新'**
-  String get searchKwUpdateAuto;
-
   /// No description provided for @searchKwHelp.
   ///
   /// In zh, this message translates to:
@@ -34225,18 +34213,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'随时随刻，想go就Go！'**
   String get appSlogan;
-
-  /// No description provided for @updateCheck.
-  ///
-  /// In zh, this message translates to:
-  /// **'检查更新'**
-  String get updateCheck;
-
-  /// No description provided for @updateAutoCheck.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动检查更新'**
-  String get updateAutoCheck;
 
   /// No description provided for @updateAutoCheckDaily.
   ///

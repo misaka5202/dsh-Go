@@ -16984,12 +16984,6 @@ class L10nEn extends L10n {
   String get searchKwVersion => 'version,about,build';
 
   @override
-  String get searchKwUpdate => 'update,upgrade,new version';
-
-  @override
-  String get searchKwUpdateAuto => 'auto update,updates';
-
-  @override
   String get searchKwHelp => 'help,guide,ask ai,how to';
 
   @override
@@ -19762,12 +19756,6 @@ class L10nEn extends L10n {
 
   @override
   String get appSlogan => 'Anytime, anywhere. Just Go!';
-
-  @override
-  String get updateCheck => 'Check for updates';
-
-  @override
-  String get updateAutoCheck => 'Check automatically';
 
   @override
   String get updateAutoCheckDaily => 'Once a day';

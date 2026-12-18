@@ -47,8 +47,6 @@
   "searchKwOpenWeb": "web,browser,web ui",
   "searchKwSafeMode": "safe mode,leave safe mode,troubleshoot",
   "searchKwVersion": "version,about,build",
-  "searchKwUpdate": "update,upgrade,new version",
-  "searchKwUpdateAuto": "auto update,updates",
   "searchKwHelp": "help,guide,ask ai,how to",
   "searchKwCommunity": "group,forum,feedback,chat group",
   "searchKwStar": "github,star",

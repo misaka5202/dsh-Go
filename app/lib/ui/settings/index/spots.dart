@@ -1054,18 +1054,6 @@ abstract final class Spots {
     title: (l) => l.commonVersion,
     keywords: (l) => l.searchKwVersion,
   );
-  static final updateCheck = SettingSpot(
-    'update-check',
-    page: SettingsPageId.about,
-    title: (l) => l.updateCheck,
-    keywords: (l) => l.searchKwUpdate,
-  );
-  static final updateAuto = SettingSpot(
-    'update-auto',
-    page: SettingsPageId.about,
-    title: (l) => l.updateAutoCheck,
-    keywords: (l) => l.searchKwUpdateAuto,
-  );
   static final star = SettingSpot(
     'star',
     page: SettingsPageId.about,
@@ -1150,8 +1138,6 @@ final _rows = <SettingSpot>[
   Spots.parallelCalls,
   Spots.commandTimeout,
   Spots.version,
-  Spots.updateCheck,
-  Spots.updateAuto,
   Spots.star,
   Spots.licenses,
 ];

@@ -16135,12 +16135,6 @@ class L10nZh extends L10n {
   String get searchKwVersion => '版本号,关于';
 
   @override
-  String get searchKwUpdate => '更新,升级,新版本';
-
-  @override
-  String get searchKwUpdateAuto => '自动更新,检查更新';
-
-  @override
   String get searchKwHelp => '帮助,教程,问 AI,怎么用,说明';
 
   @override
@@ -18718,12 +18712,6 @@ class L10nZh extends L10n {
 
   @override
   String get appSlogan => '随时随刻，想go就Go！';
-
-  @override
-  String get updateCheck => '检查更新';
-
-  @override
-  String get updateAutoCheck => '自动检查更新';
 
   @override
   String get updateAutoCheckDaily => '每天检查一次';
