@@ -40,6 +40,7 @@ export 'src/plugin_config_api.dart';
 export 'src/plugins_api.dart';
 export 'src/providers_api.dart';
 export 'src/references_api.dart';
+export 'src/rewind_api.dart';
 export 'src/rpc.dart';
 export 'src/schedule_list_api.dart';
 export 'src/session_api.dart';

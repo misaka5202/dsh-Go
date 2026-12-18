@@ -1337,7 +1337,18 @@ sealed class SessionLogEvent extends DshEvent {
     final time = asEpochMs(map['time']) ?? DateTime.fromMillisecondsSinceEpoch(0);
     final type = asString(map['type']) ?? '';
     final rawData = map['data'];
-    final data = asMapOrEmpty(rawData);
+    var data = asMapOrEmpty(rawData);
+    // A surface replacement keeps `surfaceOp` and `sourceEventSeqs` in the
+    // event envelope, not inside `data`. The transcript fold reads them from
+    // `data`, so carry a replacement's envelope fields in (an `append` marker
+    // is a plain string and stays out: it marks ordinary rows).
+    final surfaceOp = map['surfaceOp'];
+    final sourceEventSeqs = map['sourceEventSeqs'];
+    if (surfaceOp is Map || sourceEventSeqs is List) {
+      data = {...data};
+      if (surfaceOp is Map) data['surfaceOp'] = surfaceOp;
+      if (sourceEventSeqs is List && sourceEventSeqs.isNotEmpty) data['sourceEventSeqs'] = sourceEventSeqs;
+    }
     int turn() => asInt(data['turn']) ?? 0;
     int step() => asInt(data['step']) ?? 0;
     switch (type) {

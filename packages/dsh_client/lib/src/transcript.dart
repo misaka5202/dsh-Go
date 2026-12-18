@@ -299,6 +299,16 @@ class ChatTranscript {
     final replaced = event.data['sourceEventSeqs'];
     if (replaced is List) {
       for (final value in replaced) {
+        if (value is List) {
+          // Lossless range encoding: one [start, end] pair per run.
+          final start = value.length == 2 ? asInt(value[0]) : null;
+          final end = value.length == 2 ? asInt(value[1]) : null;
+          if (start == null || end == null) continue;
+          for (var seq = start; seq <= end; seq++) {
+            _shadowedSeqs.add(seq);
+          }
+          continue;
+        }
         final seq = asInt(value);
         if (seq != null) _shadowedSeqs.add(seq);
       }

@@ -1289,24 +1289,37 @@ class ChatController extends Notifier<ChatState> {
   /// an unsettled send keeps the old one) and before anything goes out, for a
   /// side channel keyed by that id (伙伴小屋's context). Its failure fails the
   /// send like any other; false drops the send quietly.
-  /// 仅退回对话: `/rewind-plugin @<seq> chat` asks the Host's rewind plugin to
-  /// withdraw [seq] and everything after it (files stay). A Host without the
-  /// plugin answers with an error, which [send] reports.
-  /// Drops everything from [seq] on with the rewind plugin's engine command.
+  /// 仅退回对话: withdraws [seq] and everything after it on the Host through
+  /// the dsh-rewind plugin's HTTP contract, leaving the workspace files alone.
   ///
-  /// It goes through `commands/execute`, not `session/prompt`: the plugin runs
-  /// on the Host as a command, so no user message is created and the model
-  /// never answers it. The Host then appends the replace marker the transcript
-  /// folds away.
+  /// The plugin's `/rewind-plugin @<seq> chat` command is retired: the Host
+  /// resolves an unknown command to nothing, so the old call looked like a
+  /// silent failure. The contract reads a preview (which binds the commit to
+  /// the current head) and then commits it; the Host appends a replacement
+  /// marker and the transcript folds the cut rows away.
   Future<bool> rewindTo(int seq) async {
     final client = _client;
     if (client == null || !_canControl) return false;
     if (!await waitForSync()) return false;
     if (!ref.mounted || !identical(client, _client)) return false;
     try {
-      final result = await client.executeCommand(sessionId, '/rewind-plugin @$seq chat');
-      return result.success;
-    } on Object {
+      final done = await client.rewindConversation(sessionId, seq);
+      if (!done) {
+        if (ref.mounted) state = state.copyWith(error: appL10n.stateChatUndoFailed);
+        return false;
+      }
+      return true;
+    } on DshRemoteException catch (e) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          error: e.code == 'target-missing'
+              ? appL10n.stateChatUndoTooLate
+              : chatErrorText(e, action: appL10n.stateChatUndoFailed),
+        );
+      }
+      return false;
+    } catch (e) {
+      if (ref.mounted) state = state.copyWith(error: chatErrorText(e, action: appL10n.stateChatUndoFailed));
       return false;
     }
   }
