@@ -747,23 +747,30 @@ class DshClient {
   // ---------------------------------------------------------------------------
   // Models, permissions and provider keys
 
-  /// `session/modelCatalog`: providers, models, reasoning efforts, default.
+  /// `models/catalog`, with `session/modelCatalog` on older Hosts.
   Future<ModelCatalog> listModels() async {
-    final read = tryBackgroundListRead(BackgroundListKind.models);
-    if (read != null) {
-      try {
-        return (await read) as ModelCatalog;
-      } on Object {
-        // Same worker-isolate fallthrough as listSessions.
+    Future<ModelCatalog> read(BackgroundListKind kind) async {
+      final background = tryBackgroundListRead(kind);
+      if (background != null) {
+        try {
+          return (await background) as ModelCatalog;
+        } on DshHttpException catch (error) {
+          if (error.statusCode != 404) rethrow;
+        } on Object {
+          // Worker isolate failed; fall through to the direct RPC.
+        }
       }
+      return ModelCatalog.fromJson(await rpc.call(kind.endpoint));
     }
+
+    const current = BackgroundListKind.models;
+    const legacy = BackgroundListKind.legacyModels;
+    if (!supportsEndpoint(current.endpoint)) return read(legacy);
     try {
-      return ModelCatalog.fromJson(await rpc.call('session/modelCatalog'));
-    } on Object {
-      // DSH 0.3 dropped the per-session route; the same document moved to
-      // `models/catalog`, which takes no arguments. Without this fallback the
-      // 404 fails the catalog and the session drawer reports "load failed".
-      return ModelCatalog.fromJson(await rpc.call('models/catalog', const {}));
+      return await read(current);
+    } on DshHttpException catch (error) {
+      if (error.statusCode != 404 || !supportsEndpoint(legacy.endpoint)) rethrow;
+      return read(legacy);
     }
   }
 

@@ -201,18 +201,30 @@ extension DshFilesApi on DshClient {
   /// (DOC/DOCX/XLS/XLSX/PPT/PPTX) to PDF for a foreground preview; returns
   /// the PDF and the fonts the document wanted but the Host lacks.
   Future<({Uint8List pdf, List<String> missingFonts})> renderOfficePdf(String sessionId, String path) async {
-    if (!supportsEndpoint('officeToPdf/render')) {
+    const current = 'officeKit/render';
+    const legacy = 'officeToPdf/render';
+    if (!supportsEndpoint(current) && !supportsEndpoint(legacy)) {
       throw DshRemoteException('workspace-file/unsupported', 'this connection cannot convert Office files', {
         'path': path,
       });
     }
-    final value = asMapOrEmpty(
-      await rpc.call('officeToPdf/render', {
-        'workspaceFileScopeId': sessionId,
-        'path': path,
-        'priority': 'foreground',
-      }, const Duration(minutes: 3)),
-    );
+    Future<Object?> render(String endpoint) => rpc.call(endpoint, {
+      'workspaceFileScopeId': sessionId,
+      'path': path,
+      'priority': 'foreground',
+    }, const Duration(minutes: 3));
+    Object? raw;
+    if (!supportsEndpoint(current)) {
+      raw = await render(legacy);
+    } else {
+      try {
+        raw = await render(current);
+      } on DshHttpException catch (error) {
+        if (error.statusCode != 404 || !supportsEndpoint(legacy)) rethrow;
+        raw = await render(legacy);
+      }
+    }
+    final value = asMapOrEmpty(raw);
     return (
       pdf: _bytesOf(value['data']),
       missingFonts: [for (final font in asListOrEmpty(value['missingFonts'])) ?asString(font)],

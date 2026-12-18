@@ -392,7 +392,14 @@ class DshAccountApi implements AccountApi {
 
   @override
   Future<void> initializeDefaultModel() async {
-    await client.rpc.call('session/initializeDefaultModel');
+    const current = 'models/initializeDefaultModel';
+    const legacy = 'session/initializeDefaultModel';
+    try {
+      await client.rpc.call(current);
+    } on DshHttpException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      await client.rpc.call(legacy);
+    }
   }
 }
 

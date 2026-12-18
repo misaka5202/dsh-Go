@@ -310,16 +310,31 @@ extension SubagentsApi on DshClient {
     return id;
   }
 
-  /// `subagents/interruptByParent`: stops a continuable child's current turn
-  /// (an idle or finished child is an accepted no-op).
+  /// Stops a continuable child's current turn. DSH 0.3 renamed the endpoint
+  /// to `subagents/interruptByUser`; older Hosts keep `interruptByParent`.
   Future<void> interruptSubagent(SubagentAddress route) async {
     final resolved = await resolveSubagentMode(route);
     if (resolved.mode == SubagentMode.oneShot) return;
-    await rpc.call('subagents/interruptByParent', {
-      'childSessionId': resolved.childSessionId,
-      'parentSessionId': resolved.parentSessionId,
-      'mode': SubagentMode.continuable.wire,
-    });
+    const legacy = 'subagents/interruptByParent';
+    const current = 'subagents/interruptByUser';
+    if (!supportsEndpoint(current)) {
+      await rpc.call(legacy, {
+        'childSessionId': resolved.childSessionId,
+        'parentSessionId': resolved.parentSessionId,
+        'mode': SubagentMode.continuable.wire,
+      });
+      return;
+    }
+    try {
+      await rpc.call(current, {'childSessionId': resolved.childSessionId});
+    } on DshHttpException catch (error) {
+      if (error.statusCode != 404 || !supportsEndpoint(legacy)) rethrow;
+      await rpc.call(legacy, {
+        'childSessionId': resolved.childSessionId,
+        'parentSessionId': resolved.parentSessionId,
+        'mode': SubagentMode.continuable.wire,
+      });
+    }
   }
 }
 
