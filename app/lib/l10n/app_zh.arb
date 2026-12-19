@@ -6051,12 +6051,6 @@
       }
     }
   },
-  "modeSheetTitle": "模式",
-  "modeKeyTooltip": "切换模式",
-  "modeWork": "工作",
-  "modeWorkSubtitle": "和 DSH 一起干活",
-  "modeCompanionShort": "伙伴",
-  "modeStartup": "启动时进入",
   "nearbyThisChat": "本对话",
   "nearbyPermissionTitle": "本对话的权限",
   "nearbyNewChatDefault": "新对话默认：{name}",

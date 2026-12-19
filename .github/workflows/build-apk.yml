@@ -1,7 +1,7 @@
 # Fork-only lite build: the upstream release flow needs a self-hosted runner, a
 # release keystore and the bundled Linux runtime (runtime/build-runtime.sh).
-# This workflow builds the x64 APK (emulators such as MuMu on x86_64) and skips
-# the runtime bundle, so release signing falls back to the debug key
+# This workflow builds the x64 and arm64 APKs and skips the runtime bundle, so
+# release signing falls back to the debug key
 # (app/android/app/build.gradle.kts already does that without key.properties).
 name: Build APK
 
@@ -33,9 +33,13 @@ env:
 
 jobs:
   apk:
-    name: x64 release APK
+    name: ${{ matrix.abi }} APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x64, arm64]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +55,7 @@ jobs:
           cache: true
       - name: Toolchain versions
         run: flutter --version && java -version
-      - name: Build the x64 APK
+      - name: Build the ${{ matrix.abi }} APK
         working-directory: app
         env:
           BUILD_MODE: ${{ github.event.inputs.mode || 'release' }}
@@ -61,7 +65,7 @@ jobs:
           code=$(python3 ../tooling/build_number.py)
           for attempt in 1 2 3; do
             echo "--- build attempt $attempt ($BUILD_MODE)"
-            if flutter build apk --$BUILD_MODE --flavor x64 --target-platform android-x64 \
+            if flutter build apk --$BUILD_MODE --flavor ${{ matrix.abi }} --target-platform android-${{ matrix.abi }} \
                  --build-name 1.0.16-fork --build-number "$code" \
                  --dart-define=DSH_APP_VERSION=1.0.16-fork+$code; then
               exit 0
@@ -71,7 +75,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: dsh-go-1.0.16-fork-x64
+          name: dsh-go-1.0.16-fork-${{ matrix.abi }}
           path: app/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
           retention-days: 14

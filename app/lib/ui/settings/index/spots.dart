@@ -345,6 +345,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPhone,
     freq: Freq.medium,
     links: const ['phone'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneAppRules,
@@ -380,6 +381,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwWebSearch,
     freq: Freq.medium,
     links: const ['web-search'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.media,
@@ -388,6 +390,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwMediaGeneration,
     freq: Freq.medium,
     links: const ['media'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.plugins,
@@ -396,6 +399,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPlugins,
     freq: Freq.medium,
     links: const ['plugins'],
+    row: false,
   ),
   // 外观
   SettingsPageMeta(
@@ -482,6 +486,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwEngine,
     freq: Freq.medium,
     links: const ['engine'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.remote,
@@ -540,6 +545,7 @@ final _pages = <SettingsPageMeta>[
     group: _help,
     keywords: (l) => l.searchKwDiagnostics,
     links: const ['diagnostics'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.about,
@@ -547,6 +553,7 @@ final _pages = <SettingsPageMeta>[
     group: _help,
     keywords: (l) => l.searchKwAbout,
     links: const ['about'],
+    row: false,
   ),
   // The overview card.
   SettingsPageMeta(
@@ -585,21 +592,6 @@ abstract final class Spots {
     group: _general,
     title: (l) => l.localeTitle,
     keywords: (l) => l.searchKwLanguage,
-  );
-  static final askAi = SettingSpot(
-    'ask-ai',
-    page: SettingsPageId.hub,
-    group: _help,
-    title: (l) => l.askAiHelpTitle,
-    keywords: (l) => l.searchKwHelp,
-    condition: SpotCondition.nativeUi,
-  );
-  static final community = SettingSpot(
-    'community',
-    page: SettingsPageId.hub,
-    group: _help,
-    title: (l) => l.hubSettingsCommunity,
-    keywords: (l) => l.searchKwCommunity,
   );
 
   // 模型.
@@ -1072,8 +1064,6 @@ final _rows = <SettingSpot>[
   Spots.chatTextSize,
   Spots.foldTurns,
   Spots.language,
-  Spots.askAi,
-  Spots.community,
   Spots.addProvider,
   Spots.permissionCurrent,
   Spots.permissionDefault,

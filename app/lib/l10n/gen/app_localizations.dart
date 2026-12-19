@@ -18224,42 +18224,6 @@ abstract class L10n {
   /// **'已保存 {count} 个文件到相册'**
   String mediaSavedFilesCount(int count);
 
-  /// No description provided for @modeSheetTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'模式'**
-  String get modeSheetTitle;
-
-  /// No description provided for @modeKeyTooltip.
-  ///
-  /// In zh, this message translates to:
-  /// **'切换模式'**
-  String get modeKeyTooltip;
-
-  /// No description provided for @modeWork.
-  ///
-  /// In zh, this message translates to:
-  /// **'工作'**
-  String get modeWork;
-
-  /// No description provided for @modeWorkSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'和 DSH 一起干活'**
-  String get modeWorkSubtitle;
-
-  /// No description provided for @modeCompanionShort.
-  ///
-  /// In zh, this message translates to:
-  /// **'伙伴'**
-  String get modeCompanionShort;
-
-  /// No description provided for @modeStartup.
-  ///
-  /// In zh, this message translates to:
-  /// **'启动时进入'**
-  String get modeStartup;
-
   /// No description provided for @nearbyThisChat.
   ///
   /// In zh, this message translates to:
