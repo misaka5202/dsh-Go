@@ -63,6 +63,12 @@ android {
     }
 
     packaging {
+        // Bouncy Castle ships the PICNIC low-MC constant tables as Java resources
+        // (1.2 MB, incompressible). Nothing in the app uses the PICNIC signature
+        // scheme, so they never get loaded.
+        resources {
+            excludes += listOf("org/bouncycastle/pqc/crypto/picnic/**")
+        }
         // proot and friends ship as lib*.so; they must be extracted to
         // nativeLibraryDir so they can be executed.
         jniLibs {
