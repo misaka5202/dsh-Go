@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../platform/battery_exemption.dart';
 import '../../state/account_state.dart';
 import '../../state/balance_state.dart';
 import '../../state/connection_state.dart';
@@ -33,17 +32,14 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'appearance/appearance_page.dart';
-import 'background_guide_page.dart';
 import 'interface_page.dart';
 import 'language_tile.dart';
 import 'notification_settings.dart';
 import 'performance_page.dart';
 import 'personalization_page.dart';
-import 'privacy_page.dart';
 import 'search/settings_search_page.dart';
 import 'settings_widgets.dart';
 import 'system_access_page.dart';
-import 'voice_settings_page.dart';
 
 /// One hue per group on the hub: rows of a group share it.
 abstract final class SettingsHues {
@@ -82,8 +78,6 @@ class SettingsScreen extends ConsumerWidget {
     final prefs = canEditReplyPrefs(ref)
         ? (replyPrefsSummary(ref) == null ? l10n.commonNotSet : l10n.hubValueSet)
         : null;
-    // 通用.
-    final exempt = ref.watch(batteryExemptProvider).value;
     // 主机.
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
     final hostName = host.isLocal ? l10n.commonThisPhone : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
@@ -160,29 +154,12 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const LanguageSettingsTile(tint: SettingsHues.general),
             const NotificationSettingsTile(tint: SettingsHues.general),
-            const VoiceSettingsTile(tint: SettingsHues.general),
             const PerformanceSettingsTile(tint: SettingsHues.general),
-            SettingsTile(
-              icon: AppIcons.keepAlive,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.background),
-              value: text(
-                exempt == null ? null : (exempt ? l10n.hubValueAllowed : l10n.hubValueNeedsSetup),
-                color: exempt == false ? colors.warning : null,
-              ),
-              onTap: () => _push(context, const BackgroundGuidePage()),
-            ),
             SettingsTile(
               icon: AppIcons.systemAccess,
               tint: SettingsHues.general,
               spot: SettingsIndex.entry(SettingsPageId.systemAccess),
               onTap: () => _push(context, const SystemAccessPage()),
-            ),
-            SettingsTile(
-              icon: AppIcons.privacy,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.privacy),
-              onTap: () => _push(context, const PrivacyPage()),
             ),
           ],
         ),

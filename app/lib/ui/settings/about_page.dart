@@ -30,7 +30,7 @@ class AboutPage extends ConsumerWidget {
       children: [
         SettingsSection(
           children: [
-            SettingsTile(spot: Spots.version, value: Text(AppInfo.version)),
+            SettingsTile(spot: Spots.version, value: Text(AppInfo.displayVersion)),
             SettingsTile(
               key: const ValueKey('settings-star'),
               spot: Spots.star,

@@ -395,6 +395,7 @@ final _pages = <SettingsPageMeta>[
     group: _general,
     keywords: (l) => l.searchKwVoice,
     links: const ['voice'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.performance,
@@ -410,6 +411,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwBackground,
     freq: Freq.medium,
     links: const ['background'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.systemAccess,
@@ -425,6 +427,7 @@ final _pages = <SettingsPageMeta>[
     group: _general,
     keywords: (l) => l.searchKwPrivacy,
     links: const ['privacy'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.sharedLinks,
