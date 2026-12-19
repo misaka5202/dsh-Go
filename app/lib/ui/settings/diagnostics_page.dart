@@ -1,5 +1,6 @@
 // Idea after PiPilot (https://github.com/CikeSeven/pi_pilot), MIT, Copyright (c) 2026 CikeSeven. See THIRD_PARTY_NOTICES.md.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,7 +16,7 @@ import '../../state/connection_state.dart';
 import '../../state/settings_state.dart';
 import '../common/list_page_row.dart';
 import '../shell/page_frame.dart';
-import '../phone/phone_control_screen.dart';
+import '../../media/gallery.dart';
 import '../theme/app_icons.dart';
 import 'settings_widgets.dart';
 import '../common/brief_notice.dart';
@@ -195,7 +196,7 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
               subtitle: l10n.systemImePermissionsHint,
               onTap: () {
                 _diagnostics.cancelPending();
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen()));
+                unawaited(ref.read(mediaChannelProvider).openSettings());
               },
               tinted: false,
             ),

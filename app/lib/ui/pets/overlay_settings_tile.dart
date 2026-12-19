@@ -1,7 +1,7 @@
 // 宠物设置's 「App 外显示」 group (docs/design/pets.md §2.7, §6.4, §8): the
 // switch, 有事时显示 / 一直显示, 「未授权」 with a way back to the permission,
 // 悬浮窗里显示 (the pixel pet or the companion from her room) with its 取景,
-// the restricted-settings guide on Android 13+, and 今天不再显示. Mounted by
+// the system settings shortcut on Android 13+, and 今天不再显示. Mounted by
 // `PetSettingsPage`.
 
 import 'dart:async';
@@ -14,9 +14,9 @@ import '../../companion/companion_state.dart';
 import '../../l10n/l10n.dart';
 import '../../pets/overlay_channel.dart';
 import '../../pets/pet_prefs.dart';
+import '../../media/gallery.dart';
 import '../common/expand_reveal.dart';
 import '../common/risk_notice.dart';
-import '../phone/restricted_settings_guide.dart';
 import '../settings/settings_widgets.dart';
 
 /// 「App 外显示」. Nothing without the native side (tests, desktop).
@@ -83,11 +83,7 @@ class _PetOverlaySettingsSectionState extends ConsumerState<PetOverlaySettingsSe
           SettingsTile(
             title: l10n.botsPetSwitchDisabled,
             value: Text(l10n.botsPetRestrictedSettings),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const RestrictedSettingsGuidePage(target: RestrictedTarget.overlay),
-              ),
-            ),
+            onTap: () => unawaited(ref.read(mediaChannelProvider).openSettings()),
           ),
         if (on && s.snoozed)
           SettingsTile(

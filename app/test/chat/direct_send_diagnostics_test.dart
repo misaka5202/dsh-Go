@@ -10,7 +10,6 @@ import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
-import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/voice_settings.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -219,11 +218,6 @@ class _Diagnostics extends DiagnosticsChannel {
   Future<List<String>> engineLog({int maxBytes = 512 * 1024}) async => const [];
 }
 
-class _Phone extends PhoneChannel {
-  @override
-  Future<PhoneStatus> status() async => const PhoneStatus.notReady();
-}
-
 class _Voice extends VoiceSettingsController {
   @override
   VoiceMode build() => VoiceMode.auto;
@@ -279,7 +273,6 @@ class _Harness {
         }),
         settingsProvider.overrideWith(_Settings.new),
         diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
-        phoneChannelProvider.overrideWithValue(_Phone()),
         voiceSettingsProvider.overrideWith(_Voice.new),
         usageStatsProvider.overrideWith(_Usage.new),
       ],

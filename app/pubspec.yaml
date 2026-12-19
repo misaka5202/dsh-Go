@@ -82,7 +82,6 @@ dependencies:
   archive: ^4.6.0
   # Full image decoding in the pet importer's background isolate. MIT.
   image: 4.12.0
-  mobile_scanner: ^7.5.0
 
 dev_dependencies:
   flutter_test:

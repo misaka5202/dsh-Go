@@ -5,7 +5,6 @@ import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/links/page_links.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +16,7 @@ void main() {
     test('accepts exactly dshgo://open/<known page>', () {
       expect(pageLinkId(Uri.parse('dshgo://open/engine')), 'engine');
       expect(pageLinkId(Uri.parse('dshgo://open/engine/')), 'engine');
-      expect(pageLinkId(Uri.parse('DSHGO://OPEN/phone')), 'phone');
+      expect(pageLinkId(Uri.parse('DSHGO://OPEN/remote')), 'remote');
       expect(pageLinkId(Uri.parse('dshgo://open/appearance')), 'appearance');
     });
 
@@ -74,7 +73,7 @@ void main() {
     const before = {
       'schedules', 'permission', 'agent-presets', 'models', 'subagent-settings', 'agent-loop', //
       'shell-settings', 'web-search', 'plugins', 'plugin-inventory', 'cordis', 'agent-team', 'forum', //
-      'community', 'ds-bot', 'notifications', 'workspaces', 'general', 'account', 'remote', 'phone', //
+      'community', 'ds-bot', 'notifications', 'workspaces', 'general', 'account', 'remote', //
       'engine', 'diagnostics', 'settings', 'appearance', 'pets', 'shared-links', 'engine-settings', //
       'all-features', 'background',
     };
@@ -89,7 +88,6 @@ void main() {
       expect(page.target, spot.id);
       expect(page.child.runtimeType, settingsPage(spot.page).runtimeType, reason: spot.link);
     }
-    expect((pageForId('phone-confirm', null)! as SpotFocus).child, isA<PhoneControlScreen>());
   });
 
   group('routing', () {
@@ -126,7 +124,7 @@ void main() {
                   const LinkHost(),
                   Builder(
                     builder: (context) => TextButton(
-                      onPressed: () => openReplyPageLink(context, 'dshgo://open/phone'),
+                      onPressed: () => openReplyPageLink(context, 'dshgo://open/remote'),
                       child: const Text('reply link'),
                     ),
                   ),
@@ -168,13 +166,13 @@ void main() {
       await pumpHome(tester);
       await tester.tap(find.text('reply link'));
       await tester.pumpAndSettle();
-      expect(find.text('page phone'), findsOneWidget);
+      expect(find.text('page remote'), findsOneWidget);
 
       final context = tester.element(find.byType(LinkHost, skipOffstage: false));
       expect(openReplyPageLink(context, 'https://example.com'), isFalse);
       expect(openReplyPageLink(context, 'dshgo://share/abc'), isFalse);
       expect(openReplyPageLink(context, 'not a link'), isFalse);
-      expect(opened, [('phone', 's1')]);
+      expect(opened, [('remote', 's1')]);
     });
   });
 }

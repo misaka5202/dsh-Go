@@ -305,15 +305,13 @@ internal class PetTaps(private val timeoutMs: Long, private val slop: Float) {
  *
  * - shows only while the app is in the background and something is going on ([PetPush.active]),
  *   or always with 「一直显示」;
- * - hides while the app is on screen, during a phone-control task (its own status pill is up),
- *   and for the rest of the day after 「今天不再显示」;
+ * - hides while the app is on screen and for the rest of the day after 「今天不再显示」;
  * - pauses with the screen off or locked;
  * - collapses [IDLE_COLLAPSE_MS] after the last thing going on (not with 「一直显示」);
  * - stays lit while active; after activity ends, dims after [DIM_AFTER_MS] idle unless a touch
  *   or a new call for attention restarts the wait: whole where it docks, at [DIM_ALPHA], animation paused;
  * - neither collapses nor dims while 问一句 is open ([holding]);
- * - keeps the process up with its own foreground service only when it is out and DshService is
- *   not running (remote hosts only).
+ * - keeps the process up with its own foreground service while it is out.
  */
 class OverlayMachine {
     var enabled = false

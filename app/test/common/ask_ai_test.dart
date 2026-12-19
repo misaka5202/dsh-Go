@@ -14,7 +14,6 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/ask_ai.dart';
-import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -28,7 +27,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FixedActiveHost;
+import '../support/hosts.dart' show FixedActiveHost;
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart';
 
@@ -298,22 +297,6 @@ void main() {
       expect(_container(tester).read(settingsProvider).autoApproveCommands, isTrue);
     });
 
-    testWidgets('访问手机文件 names what AI may touch before asking the system', (tester) async {
-      await pumpPermission(tester);
-      final row = find.widgetWithText(ListPageRow, '访问手机文件');
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
-      await tester.pumpAndSettle();
-      expect(find.text('让 AI 访问手机文件？'), findsOneWidget);
-      expect(find.text('AI 能读取和修改相册、下载、文档等手机文件，引擎会重启一次。'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, '允许读写'), findsOneWidget);
-      // 问 AI from here: the switch stays off, the question goes to the chat.
-      await tester.tap(find.text('不确定？问 AI'));
-      await tester.pumpAndSettle();
-      expect(find.byType(RiskNoticeSheet), findsNothing);
-      expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide 「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？');
-    });
   });
 
   test('English questions exist for every topic', () {

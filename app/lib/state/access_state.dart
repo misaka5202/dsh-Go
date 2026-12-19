@@ -4,14 +4,13 @@
 //
 // Nothing here detects or opens anything on its own: the readings come from
 // the channels the rest of the app already uses (runtime bridge for storage,
-// battery and the makers' pages; notify, phone and pet overlay channels; the
+// battery and the makers' pages; notify and pet overlay channels; the
 // voice plugin), so a grant seen here is the grant the feature sees.
 //
 // feature → items (this phone's maker decides the last few):
 //
 //   读写手机里的文件  storage
 //   桌宠与悬浮窗     overlay
-//   手机操控        accessibility · notifications · popup (vivo, Xiaomi)
 //   后台持续运行     notifications · battery · vendorBackground · autostart (vivo, Xiaomi)
 //   语音输入        mic
 
@@ -28,8 +27,8 @@ import '../platform/background_net.dart' show backgroundSettingsProvider;
 import '../platform/platform_bridge.dart';
 import '../platform/battery_exemption.dart';
 import '../ui/chat/voice/voice_bridge.dart' show VoicePermission;
+import '../media/gallery.dart' show mediaChannelProvider;
 import 'notify_state.dart';
-import 'phone_state.dart';
 import 'settings_state.dart';
 import 'voice_model_state.dart' show VoiceModelController, voiceModelDefaultBytes;
 import 'voice_state.dart';
@@ -45,12 +44,11 @@ final voiceModelApproxMb = (voiceModelDefaultBytes / 1000000).round();
 const onboardingWantsVoiceKey = VoiceModelController.onboardingKey;
 
 /// What a person picks on first run: things DSH Go does, not permission names.
-enum AccessFeature { files, pet, phone, background, voice }
+enum AccessFeature { files, pet, background, voice }
 
 /// One system permission or maker's switch, in the order first run walks
 /// them: the system's own dialogs first, then settings pages, the makers'
-/// pages after the system's, and the floating window last (with
-/// accessibility on, the pet needs no other permission).
+/// pages after the system's, and the floating window last.
 enum AccessItem {
   mic,
   storage,
@@ -58,7 +56,6 @@ enum AccessItem {
   battery,
   vendorBackground,
   autostart,
-  accessibility,
   popup,
   overlay;
 
@@ -113,7 +110,6 @@ List<AccessItem> accessItemsFor(AccessFeature feature, String? vendor) {
   final items = switch (feature) {
     AccessFeature.files => [AccessItem.storage],
     AccessFeature.pet => [AccessItem.overlay],
-    AccessFeature.phone => [AccessItem.accessibility, AccessItem.notifications, AccessItem.popup],
     AccessFeature.background => [
       AccessItem.notifications,
       AccessItem.battery,
@@ -144,13 +140,9 @@ class AccessReadings {
     this.storage,
     this.notifications,
     this.battery,
-    this.accessibility,
     this.overlay,
     this.overlayBlocked = false,
-    this.restricted,
     this.sdk,
-    this.manufacturer,
-    this.sideloaded,
     this.metered,
   });
 
@@ -163,19 +155,15 @@ class AccessReadings {
   final bool? storage;
   final bool? notifications;
   final bool? battery;
-  final bool? accessibility;
 
-  /// The pet can be drawn over other apps (the permission, or accessibility).
+  /// The pet can be drawn over other apps.
   final bool? overlay;
 
   /// The system says the overlay is allowed but the window was refused: a
   /// maker's own floating-window switch (vivo), on the app's details page.
   final bool overlayBlocked;
 
-  final RestrictedSettingsState? restricted;
   final int? sdk;
-  final String? manufacturer;
-  final bool? sideloaded;
 
   /// On mobile data (a download costs the person).
   final bool? metered;
@@ -185,14 +173,9 @@ class AccessReadings {
     AccessItem.storage => storage,
     AccessItem.notifications => notifications,
     AccessItem.battery => battery,
-    AccessItem.accessibility => accessibility,
     AccessItem.overlay => overlay,
     AccessItem.vendorBackground || AccessItem.autostart || AccessItem.popup => null,
   };
-
-  /// Android's 「受限制的设置」 may stand in front of the accessibility switch.
-  bool get mayNeedRestricted => PhoneDevice(sdkInt: sdk, sideloaded: sideloaded, restricted: restricted)
-      .mayNeedRestrictedSettings;
 }
 
 /// [item]'s state from [readings]; null when this phone can't tell (the
@@ -207,26 +190,6 @@ AccessState? accessStateOf(AccessItem item, AccessReadings readings, Set<AccessI
   };
 }
 
-/// The step of 「先允许受限制的设置」 the accessibility page is on, 1-based
-/// (1 tap the greyed switch once, 2 allow it on App info, 3 turn it on);
-/// null when nothing stands in front of the switch.
-///
-/// Read from the system when it says ([state]); otherwise, on a phone where
-/// it may apply, only after a trip to Accessibility came back without the
-/// switch on ([tried]) — that trip was step 1.
-int? restrictedStep({
-  required RestrictedSettingsState? state,
-  required bool mayNeed,
-  required bool tried,
-  required bool wasRestricted,
-  required bool appInfoVisited,
-}) => switch (state) {
-  RestrictedSettingsState.guarded => 1,
-  RestrictedSettingsState.acknowledged => 2,
-  RestrictedSettingsState.clear => wasRestricted ? 3 : null,
-  null => !mayNeed || !tried ? null : (appInfoVisited ? 3 : 2),
-};
-
 // ── Reading and opening ─────────────────────────────────────────────────────
 
 /// Reads every item and opens where each is turned on.
@@ -238,7 +201,7 @@ abstract class AccessDriver {
   /// when nothing opened.
   Future<bool> open(AccessItem item, {bool again = false});
 
-  /// This app's system info page (「允许受限制的设置」).
+  /// This app's system info page (its permissions).
   Future<bool> openAppInfo();
 }
 
@@ -262,7 +225,6 @@ class SystemAccessDriver implements AccessDriver {
   @override
   Future<AccessReadings> read() async {
     final bridge = ref.read(platformBridgeProvider);
-    final phone = ref.read(phoneProvider.notifier);
     final pet = ref.read(petOverlayProvider.notifier);
     final info = _safe(() => ref.read(backgroundSettingsProvider.future));
     final mic = _safe(() async => switch (await _voice.invokeMethod<String>('permission')) {
@@ -277,13 +239,7 @@ class SystemAccessDriver implements AccessDriver {
     });
     final battery = _safe(bridge.batteryExempt);
     final metered = _safe(bridge.networkMetered);
-    final phoneRead = _safe(() async {
-      await phone.refreshStatus();
-      return true;
-    });
     final overlay = _safe(pet.refresh);
-    await phoneRead;
-    final status = ref.read(phoneProvider).status;
     final petStatus = await overlay;
     final settings = await info;
     // Keep the pages that show the same facts in step.
@@ -296,13 +252,9 @@ class SystemAccessDriver implements AccessDriver {
       storage: await storage,
       notifications: await notify,
       battery: await battery,
-      accessibility: status.ready ? status.a11y.enabled : null,
       overlay: petStatus == null || !petStatus.native ? null : petStatus.permission.usable,
       overlayBlocked: petStatus?.permission == PetOverlayPermission.blocked,
-      restricted: status.device.restricted,
-      sdk: status.device.sdkInt ?? (petStatus?.sdk == 0 ? null : petStatus?.sdk),
-      manufacturer: status.device.manufacturer,
-      sideloaded: status.device.sideloaded,
+      sdk: petStatus?.sdk == 0 ? null : petStatus?.sdk,
       metered: await metered,
     );
   }
@@ -323,7 +275,7 @@ class SystemAccessDriver implements AccessDriver {
           // The device ignores legacy storage: 「所有文件访问」 is the way.
           if (access.permission && !access.legacy) return bridge.openAllFilesAccess();
           // Denied again: the dialog won't come back, the app's page will.
-          if (again) return ref.read(phoneProvider.notifier).openAppDetails();
+          if (again) return ref.read(mediaChannelProvider).openSettings();
           return true;
         case AccessItem.notifications:
           return ref.read(notifyChannelProvider).openSettings();
@@ -331,8 +283,6 @@ class SystemAccessDriver implements AccessDriver {
           return await bridge.requestBatteryExempt() ?? false;
         case AccessItem.vendorBackground || AccessItem.autostart || AccessItem.popup:
           return await bridge.openVendorSettings(item.vendorWire!) != null;
-        case AccessItem.accessibility:
-          return ref.read(phoneProvider.notifier).openAccessibilitySettings();
         case AccessItem.overlay:
           // On with it: the pet is what the permission is for. A vivo switch the
           // system doesn't report opens the app's page instead.
@@ -344,7 +294,7 @@ class SystemAccessDriver implements AccessDriver {
   }
 
   @override
-  Future<bool> openAppInfo() async => await _safe(ref.read(phoneProvider.notifier).openAppDetails) ?? false;
+  Future<bool> openAppInfo() async => await _safe(ref.read(mediaChannelProvider).openSettings) ?? false;
 }
 
 final accessDriverProvider = Provider<AccessDriver>((ref) => SystemAccessDriver(ref));
@@ -473,23 +423,14 @@ class AccessSetupController extends Notifier<AccessSetup> {
   }
 
   /// 「开启所选」: the walk starts, and the voice answer is written for the
-  /// voice feature to pick up. [phoneMode], picked with 手机操控, goes to the
-  /// phone's policies now, or as soon as they can be written
-  /// ([PhoneController.chooseConfirmMode]).
-  Future<void> choose(Set<AccessFeature> features, {PhoneConfirmMode? phoneMode}) async {
+  /// voice feature to pick up.
+  Future<void> choose(Set<AccessFeature> features) async {
     state = AccessSetup(loaded: true, features: {...features});
     await _save();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(onboardingWantsVoiceKey, features.contains(AccessFeature.voice));
     } catch (_) {}
-    if (phoneMode != null && features.contains(AccessFeature.phone)) {
-      try {
-        await ref.read(phoneProvider.notifier).chooseConfirmMode(phoneMode);
-      } catch (_) {
-        // Kept pending: the next read of the policies writes it.
-      }
-    }
   }
 
   Future<void> skip(AccessItem item) async {
@@ -517,11 +458,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
   }
 
   /// Turns on what was picked, as far as the phone allows: 访问手机文件 once
-  /// files may be reached, 手机操控 (its disclosure was accepted on the pick),
-  /// the default pet unless one was chosen, its floating window once it can
-  /// be drawn. An engine running or starting restarts once
-  /// so its mounts and tools follow: one starting already took the old
-  /// settings with it.
+  /// files may be reached, the default pet unless one was chosen, its
+  /// floating window once it can be drawn.
   Future<void> apply(AccessReadings readings) async {
     final features = state.features ?? const <AccessFeature>{};
     // Each on its own: one that fails (no native side) leaves the others.
@@ -535,14 +473,6 @@ class AccessSetupController extends Notifier<AccessSetup> {
 
     if (features.contains(AccessFeature.files) && readings.storage == true && !ref.read(settingsProvider).phoneStorage) {
       await attempt(() => ref.read(settingsProvider.notifier).setPhoneStorage(true));
-    }
-    if (features.contains(AccessFeature.phone) && !ref.read(phoneProvider).status.enabled) {
-      await attempt(() => ref.read(phoneProvider.notifier).setEnabled(true));
-    }
-    if (features.contains(AccessFeature.phone)) {
-      // The pick's 确认方式, if it didn't go in then; still pending after this,
-      // it goes in on the next read of the policies.
-      await attempt(ref.read(phoneProvider.notifier).applyPendingConfirmMode);
     }
     if (features.contains(AccessFeature.pet)) {
       // The pet itself, or the floating window has nothing to show (a light

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../phone/support.dart' show FixedActiveHost;
+import '../support/hosts.dart' show FixedActiveHost;
 import '../share_code/support/fake_engine.dart' show tempGuest, writeGuest;
 import '../shell/golden_harness.dart';
 

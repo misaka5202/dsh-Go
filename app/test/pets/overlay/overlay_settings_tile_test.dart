@@ -5,16 +5,37 @@ import 'package:dsh_app/companion/companion_float.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/pets/overlay_settings_tile.dart';
-import 'package:dsh_app/ui/phone/restricted_settings_guide.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../phone/harness.dart';
 import '../../shell/golden_harness.dart';
 import 'fake_overlay_native.dart';
+
+/// Pumps the tile's async work and its animations.
+Future<void> settlePhone(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Leaves the app and comes back (AppLifecycleListener.onResume fires).
+Future<void> leaveAndResume(WidgetTester tester) async {
+  for (final s in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  await settlePhone(tester);
+}
 
 Widget _page() => const Scaffold(
   body: SafeArea(child: SingleChildScrollView(child: PetOverlaySettingsSection())),
@@ -257,13 +278,6 @@ void main() {
     expect(find.text('未授权'), findsOneWidget);
     expect(find.text('开关点不动'), findsOneWidget);
 
-    await tester.tap(find.text('开关点不动'));
-    await tester.pumpAndSettle();
-    expect(find.byType(RestrictedSettingsGuidePage), findsOneWidget);
-    expect(find.text('侧载的 App 要先放行这一项，悬浮窗开关才点得动'), findsOneWidget);
-    expect(find.textContaining('先去「悬浮窗」设置里点一次 DSH Go 的开关'), findsOneWidget);
-    expect(find.text('回到「悬浮窗」设置，打开 DSH Go。'), findsOneWidget);
-    expect(find.text('去开悬浮窗'), findsOneWidget);
   });
 
   testWidgets('no restricted-settings row before Android 13 or for a vendor block', (tester) async {
@@ -310,28 +324,6 @@ void main() {
     await settlePhone(tester);
     expect(native.snoozed, isFalse);
     expect(find.text('今天不再显示'), findsNothing);
-  });
-
-  testWidgets('the overlay guide turns the switch on, opens the setting, and says when done', (tester) async {
-    final native = FakeOverlayNative()..install();
-    await pumpPhone(tester, const RestrictedSettingsGuidePage(target: RestrictedTarget.overlay));
-    expect(find.text('悬浮窗已开好，可以返回了'), findsNothing);
-    await tester.ensureVisible(find.text('去开悬浮窗'));
-    await tester.tap(find.text('去开悬浮窗'));
-    await settlePhone(tester);
-    expect(native.enabled, isTrue);
-    expect(native.methods, contains('requestPermission'));
-    native.permission = 'granted';
-    await leaveAndResume(tester);
-    expect(find.text('悬浮窗已开好，可以返回了'), findsOneWidget);
-    expect(native.enabled, isTrue);
-  });
-
-  testWidgets('the accessibility guide is unchanged', (tester) async {
-    await pumpPhone(tester, const RestrictedSettingsGuidePage());
-    expect(find.text('侧载的 App 要先放行这一项，无障碍开关才点得动'), findsOneWidget);
-    expect(find.text('去开无障碍'), findsOneWidget);
-    expect(find.textContaining('先去「无障碍」里点一次 DSH 的开关'), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {

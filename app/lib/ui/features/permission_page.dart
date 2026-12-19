@@ -15,14 +15,10 @@ import '../../state/connection_state.dart';
 import '../../state/engine_settings_state.dart' show describeSettingsError;
 import '../../state/features_state.dart';
 import '../../state/settings_state.dart';
-import '../../platform/platform_bridge.dart';
 import '../../state/hosts_state.dart';
-import '../../state/phone_state.dart';
 import '../common/ask_ai.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
-import '../phone/phone_control_screen.dart' show PhoneConfirmModeText;
-import '../settings/index/settings_pages.dart' show openSpot;
 import '../settings/index/spots.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -113,29 +109,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
     }
   }
 
-  /// 访问手机文件: what AI may touch first, then the system's own grant; the
-  /// engine restarts so its mounts follow.
-  Future<void> _onPhoneFiles(bool next) async {
-    final l10n = context.l10n;
-    final notifier = ref.read(settingsProvider.notifier);
-    if (next) {
-      final ok = await confirmRisk(context, RiskNotices.phoneFiles);
-      if (!ok || !mounted) return;
-      final bridge = ref.read(platformBridgeProvider);
-      var access = await bridge.requestStorage();
-      if (!access.granted && access.permission && !access.legacy) {
-        // Device ignores legacy storage: fall back to the "All files access" page.
-        await bridge.openAllFilesAccess();
-        access = await bridge.storageStatus();
-      }
-      if (!access.granted) {
-        if (mounted) _toast(l10n.hubSettingsStorageDenied);
-        return;
-      }
-    }
-    await notifier.setPhoneStorage(next);
-  }
-
   Future<void> _resetDefault(int revision) async {
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null || _busy) return;
@@ -174,30 +147,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
           onTap: _busy || onPick == null ? null : () => onPick(o.value),
         ),
     ];
-
-    final phoneFiles = ref.watch(settingsProvider.select((s) => s.phoneStorage));
-    final confirm = ref.watch(phoneProvider.select((s) => s.policies?.confirmMode));
-    final phone = ListPageCard(
-      title: l10n.hubPermissionPhone,
-      children: [
-        // The phone's storage is this phone's engine's to mount.
-        if (ref.watch(activeHostProvider).isLocal)
-          MergeSemantics(
-            child: ListPageRow(
-              spot: Spots.phoneFiles,
-              subtitle: l10n.hubSettingsPhoneFilesHint,
-              onTap: () => unawaited(_onPhoneFiles(!phoneFiles)),
-              trailing: Switch(value: phoneFiles, onChanged: (v) => unawaited(_onPhoneFiles(v))),
-            ),
-          ),
-        // The control itself stays on 手机操控: this opens it at that row.
-        ListPageRow(
-          spot: Spots.permissionPhoneConfirm,
-          value: confirm?.label,
-          onTap: () => unawaited(openSpot(context, Spots.phoneConfirm)),
-        ),
-      ],
-    );
 
     return AppPage.list(
       title: l10n.featuresPermissions,
@@ -245,7 +194,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
             ),
         ],
         const SizedBox(height: 24),
-        phone,
       ],
     );
   }

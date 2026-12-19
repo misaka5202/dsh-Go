@@ -30,9 +30,6 @@ enum SpotCondition {
   /// Only with this phone's engine in use.
   localHost,
 
-  /// Only while 手机操控 is on.
-  phoneControlOn,
-
   /// Not in 网页模式 (the native chat takes the question).
   nativeUi,
 
@@ -47,7 +44,6 @@ enum SpotCondition {
 
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
-    phoneControlOn => l10n.searchNeedsPhoneControl,
     nativeUi => l10n.searchNeedsNativeUi,
     engineField => l10n.searchNeedsEngineField,
     openChat => l10n.searchNeedsChat,
@@ -63,11 +59,6 @@ enum SettingsPageId {
   personalization,
   replyPrefs,
   agentPresets,
-  phone,
-  phoneAppRules,
-  phoneAndroidShell,
-  phoneDnd,
-  phoneUnlocks,
   webSearch,
   media,
   plugins,
@@ -339,42 +330,6 @@ final _pages = <SettingsPageMeta>[
   ),
   // 能力
   SettingsPageMeta(
-    SettingsPageId.phone,
-    title: (l) => l.phoneControlTitle,
-    group: _abilities,
-    keywords: (l) => l.searchKwPhone,
-    freq: Freq.medium,
-    links: const ['phone'],
-    row: false,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAppRules,
-    title: (l) => l.phoneAppRulesTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwAppRules,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneAndroidShell,
-    title: (l) => l.androidShellTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.androidShellEntryHint,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneDnd,
-    title: (l) => l.phoneDndTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwDnd,
-    condition: SpotCondition.phoneControlOn,
-  ),
-  SettingsPageMeta(
-    SettingsPageId.phoneUnlocks,
-    title: (l) => l.phoneUnlockTitle,
-    parent: SettingsPageId.phone,
-    keywords: (l) => l.searchKwPhoneUnlock,
-    // The overlay's 「已解除限制」 tag opens it through this link.
-    links: const ['phone-unlocks'],
-  ),
-  SettingsPageMeta(
     SettingsPageId.webSearch,
     title: (l) => l.engineSearchTitle,
     group: _abilities,
@@ -618,21 +573,6 @@ abstract final class Spots {
     freq: Freq.medium,
     link: 'permission-default',
   );
-  static final phoneFiles = SettingSpot(
-    'phone-files',
-    page: SettingsPageId.permission,
-    title: (l) => l.hubSettingsPhoneFiles,
-    keywords: (l) => l.searchKwPhoneFiles,
-    link: 'phone-files',
-    condition: SpotCondition.localHost,
-  );
-  static final permissionPhoneConfirm = SettingSpot(
-    'permission-phone-confirm',
-    page: SettingsPageId.permission,
-    title: (l) => l.hubPermissionPhoneConfirm,
-    keywords: (l) => l.searchKwPhoneConfirmEntry,
-  );
-
   // 个性化.
   static final visualReplies = SettingSpot(
     'visual-replies',
@@ -640,44 +580,6 @@ abstract final class Spots {
     title: (l) => l.hubSettingsVisualReplies,
     keywords: (l) => l.searchKwVisualReplies,
     condition: SpotCondition.localHost,
-  );
-
-  // 手机操控.
-  static final phoneA11yRestore = SettingSpot(
-    'phone-a11y-restore',
-    page: SettingsPageId.phone,
-    title: (l) => l.a11yRestoreTitle,
-    keywords: (l) => l.searchKwA11yRestore,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneConfirm = SettingSpot(
-    'phone-confirm',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneConfirmTitle,
-    keywords: (l) => l.searchKwPhoneConfirm,
-    freq: Freq.medium,
-    link: 'phone-confirm',
-  );
-  static final phoneAutoCollapse = SettingSpot(
-    'phone-auto-collapse',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneAutoCollapse,
-    keywords: (l) => l.searchKwPhoneAutoCollapse,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneReturn = SettingSpot(
-    'phone-return',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneReturnAfterDone,
-    keywords: (l) => l.searchKwPhoneReturn,
-    condition: SpotCondition.phoneControlOn,
-  );
-  static final phoneBackgroundGuide = SettingSpot(
-    'phone-background-guide',
-    page: SettingsPageId.phone,
-    title: (l) => l.phoneBackgroundGuideTitle,
-    keywords: (l) => l.searchKwPhoneBackgroundGuide,
-    condition: SpotCondition.phoneControlOn,
   );
 
   // 插件 (its 插件市场 tab; the page opens on its first tab).
@@ -1067,14 +969,7 @@ final _rows = <SettingSpot>[
   Spots.addProvider,
   Spots.permissionCurrent,
   Spots.permissionDefault,
-  Spots.phoneFiles,
-  Spots.permissionPhoneConfirm,
   Spots.visualReplies,
-  Spots.phoneA11yRestore,
-  Spots.phoneConfirm,
-  Spots.phoneAutoCollapse,
-  Spots.phoneReturn,
-  Spots.phoneBackgroundGuide,
   Spots.pluginsMarket,
   Spots.webSearchKey,
   Spots.darkMode,
