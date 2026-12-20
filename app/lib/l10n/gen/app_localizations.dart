@@ -30656,6 +30656,12 @@ abstract class L10n {
   /// **'多选'**
   String get shellMultiSelect;
 
+  /// No description provided for @shellCopySessionId.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制会话 ID'**
+  String get shellCopySessionId;
+
   /// No description provided for @shellFolderNameExists.
   ///
   /// In zh, this message translates to:

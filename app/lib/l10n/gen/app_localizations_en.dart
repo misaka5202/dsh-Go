@@ -17679,6 +17679,9 @@ class L10nEn extends L10n {
   String get shellMultiSelect => 'Select';
 
   @override
+  String get shellCopySessionId => 'Copy session ID';
+
+  @override
   String get shellFolderNameExists => 'A folder with this name already exists';
 
   @override

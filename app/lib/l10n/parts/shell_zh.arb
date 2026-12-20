@@ -161,6 +161,7 @@
   "shellNewFolder": "新建文件夹",
   "shellManageFolders": "管理文件夹",
   "shellMultiSelect": "多选",
+  "shellCopySessionId": "复制会话 ID",
   "shellFolderNameExists": "已有同名文件夹",
   "shellEditFolder": "编辑文件夹",
   "shellFolderMark": "标记",

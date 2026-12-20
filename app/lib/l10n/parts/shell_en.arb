@@ -71,6 +71,7 @@
   "shellNewFolder": "New folder",
   "shellManageFolders": "Manage folders",
   "shellMultiSelect": "Select",
+  "shellCopySessionId": "Copy session ID",
   "shellFolderNameExists": "A folder with this name already exists",
   "shellEditFolder": "Edit folder",
   "shellFolderMark": "Mark",

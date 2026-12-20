@@ -16754,6 +16754,9 @@ class L10nZh extends L10n {
   String get shellMultiSelect => '多选';
 
   @override
+  String get shellCopySessionId => '复制会话 ID';
+
+  @override
   String get shellFolderNameExists => '已有同名文件夹';
 
   @override
