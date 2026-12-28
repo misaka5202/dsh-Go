@@ -5,5 +5,29 @@
   "usageNoticeBody": "不含对话和个人信息，可随时关闭",
   "usageUpgradeNotice": "新增匿名使用统计，帮助改进 DSH Go。\n不含对话和个人信息",
   "usageUpgradeLearn": "了解",
-  "usageUpgradeOff": "关闭"
+  "usageUpgradeOff": "关闭",
+  "compressedBlocksTitle": "压缩段",
+  "compressedBlocksSummary": "已压缩 {folds} 段，省下 {saved} token，缓存命中 {hit}",
+  "@compressedBlocksSummary": {
+    "placeholders": {
+      "folds": {
+        "type": "int"
+      },
+      "saved": {
+        "type": "String"
+      },
+      "hit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressedBlocksEmpty": "这段会话还没有压缩记录",
+  "compressedBlocksMore": "还有 {count} 段",
+  "@compressedBlocksMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

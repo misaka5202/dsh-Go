@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/bili_state.dart';
 import '../../state/usage_state.dart';
 import '../../state/subscriptions_state.dart';
 import '../../state/providers_state.dart';
@@ -186,6 +187,7 @@ class UsageSheet extends ConsumerWidget {
           children: [
             SheetTitleBar(l10n.activityUsage),
             SessionUsageSections(usage: usage, pricing: pricing, sheet: true, margin: _margin),
+            _CompressedBlocks(sessionId: sessionId, margin: _margin),
             const SizedBox(height: 16),
             if (Subscription.fromWire(model?.provider) case final subscription?)
               _SubscriptionQuota(subscription: subscription, margin: _margin)
@@ -367,6 +369,135 @@ class SessionUsageSections extends StatelessWidget {
             SheetGroup(margin: margin, children: [body]),
           ] else
             SheetGroup(title: title, margin: margin, children: [body]),
+      ],
+    );
+  }
+}
+
+/// 上下文里被压缩过的段,来自 Host 上 `billion-context` 的块账本。
+///
+/// 只显示元数据(块号、层级、主题、消息区间、token 数),摘要原文不出 Host。
+/// Host 没有网关时整节不出现:未装该插件是正常配置,不是错误。
+class _CompressedBlocks extends ConsumerWidget {
+  const _CompressedBlocks({required this.sessionId, required this.margin});
+
+  final String sessionId;
+  final EdgeInsets margin;
+
+  /// 账本里常有几十段,弹层只列最近的。
+  static const _maxRows = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final dsh = DshColors.of(context);
+    final page = ref.watch(biliSegmentsProvider(sessionId)).value;
+    if (page == null || !page.available) return const SizedBox.shrink();
+    final stats = page.stats;
+    final blocks = page.segments.reversed.toList(growable: false);
+    final shown = blocks.take(_maxRows).toList(growable: false);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetSectionLabel(l10n.compressedBlocksTitle, inset: margin.left),
+          SheetGroup(
+            margin: margin,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.compressedBlocksSummary(
+                        stats.foldCount,
+                        formatTokens(stats.tokensSaved),
+                        '${stats.cacheHitPct}%',
+                      ),
+                      style: AppType.tabular(theme.textTheme.bodySmall!.copyWith(color: dsh.textTertiary)),
+                    ),
+                    if (blocks.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          l10n.compressedBlocksEmpty,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: dsh.textTertiary),
+                        ),
+                      )
+                    else ...[
+                      const SizedBox(height: 10),
+                      for (final (i, block) in shown.indexed) ...[
+                        if (i > 0) Divider(height: 18, thickness: 1, color: theme.dividerColor),
+                        _BlockRow(block: block),
+                      ],
+                      if (blocks.length > shown.length)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            l10n.compressedBlocksMore(blocks.length - shown.length),
+                            style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一段压缩块:`b62` + 层级 + 节省比例,下面一行主题、一行 token 区间。
+class _BlockRow extends StatelessWidget {
+  const _BlockRow({required this.block});
+
+  final BiliSegment block;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dsh = DshColors.of(context);
+    final topic = block.topic.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              block.blockId,
+              style: AppType.tabular(theme.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(width: 6),
+            Text('T${block.tier}', style: theme.textTheme.labelSmall?.copyWith(color: dsh.textTertiary)),
+            const Spacer(),
+            if (block.compressedTokens > block.summaryTokens)
+              Text(
+                '-${formatPercent(block.savingsRatio)}',
+                style: AppType.tabular(theme.textTheme.bodySmall!.copyWith(color: dsh.textTertiary)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          topic.isEmpty ? block.refs : topic,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${formatTokens(block.compressedTokens)} → ${formatTokens(block.summaryTokens)}'
+          '${topic.isEmpty ? '' : ' · ${block.refs}'}',
+          style: AppType.tabular(theme.textTheme.labelSmall!.copyWith(color: dsh.textTertiary)),
+        ),
       ],
     );
   }
