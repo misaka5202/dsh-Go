@@ -187,7 +187,7 @@ class UsageSheet extends ConsumerWidget {
           children: [
             SheetTitleBar(l10n.activityUsage),
             SessionUsageSections(usage: usage, pricing: pricing, sheet: true, margin: _margin),
-            _CompressedBlocks(sessionId: sessionId, margin: _margin),
+            CompressedBlocks(sessionId: sessionId, margin: _margin),
             const SizedBox(height: 16),
             if (Subscription.fromWire(model?.provider) case final subscription?)
               _SubscriptionQuota(subscription: subscription, margin: _margin)
@@ -378,14 +378,12 @@ class SessionUsageSections extends StatelessWidget {
 ///
 /// 只显示元数据(块号、层级、主题、消息区间、token 数),摘要原文不出 Host。
 /// Host 没有网关时整节不出现:未装该插件是正常配置,不是错误。
-class _CompressedBlocks extends ConsumerWidget {
-  const _CompressedBlocks({required this.sessionId, required this.margin});
+class CompressedBlocks extends ConsumerWidget {
+  const CompressedBlocks({super.key, required this.sessionId, required this.margin, this.maxRows = 6});
 
   final String sessionId;
   final EdgeInsets margin;
-
-  /// 账本里常有几十段,弹层只列最近的。
-  static const _maxRows = 6;
+  final int maxRows;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -396,7 +394,7 @@ class _CompressedBlocks extends ConsumerWidget {
     if (page == null || !page.available) return const SizedBox.shrink();
     final stats = page.stats;
     final blocks = page.segments.reversed.toList(growable: false);
-    final shown = blocks.take(_maxRows).toList(growable: false);
+    final shown = blocks.take(maxRows).toList(growable: false);
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),

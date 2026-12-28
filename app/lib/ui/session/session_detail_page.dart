@@ -1267,6 +1267,11 @@ class ContextTab extends ConsumerWidget {
       padding: _listPadding(context),
       children: [
         SessionUsageSections(usage: usage, pricing: pricing),
+        CompressedBlocks(
+          sessionId: sessionId,
+          margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+          maxRows: 12,
+        ),
         if (recent.isNotEmpty)
           ListPageCard(
             title: l10n.hubSessionTurnUsage,
