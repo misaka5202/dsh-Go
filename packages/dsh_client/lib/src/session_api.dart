@@ -268,6 +268,10 @@ class DshClient {
   /// No write, stream or discovery request is redirected to a worker.
   final bool backgroundLists;
 
+  /// Concurrent [listSessions] callers share one in-flight read, so a burst of
+  /// independent watchers does not refetch and decode the same list 5 times.
+  Future<List<SessionSummary>>? _listSessionsInFlight;
+
   /// Internal dispatch shared by extension APIs. A null future means use the
   /// original carrier; a future containing null is a valid absent DTO.
   Future<Object?>? tryBackgroundListRead(BackgroundListKind kind, {List<String> credentialRefs = const []}) {
@@ -325,7 +329,16 @@ class DshClient {
 
   /// `session/list`: every stored session, newest first, *including archived
   /// and subagent sessions*. Filter archived ones with [watchWorkspaces].
-  Future<List<SessionSummary>> listSessions() async {
+  Future<List<SessionSummary>> listSessions() {
+    if (_listSessionsInFlight case final inFlight?) return inFlight;
+    final future = _readSessions();
+    _listSessionsInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_listSessionsInFlight, future)) _listSessionsInFlight = null;
+    });
+  }
+
+  Future<List<SessionSummary>> _readSessions() async {
     final read = tryBackgroundListRead(BackgroundListKind.sessions);
     if (read != null) {
       try {
@@ -1031,6 +1044,10 @@ class _Resync implements Exception {
 ///    pending when the stream was opened; after a reconnect they may repeat
 ///    with the same `eventId` (dedupe by it).
 class _SessionWatch {
+
+  /// A follow that opens but never delivers its snapshot is not a healthy
+  /// watch; treat it as a resync instead of hanging in the syncing state.
+  static const _firstSnapshotTimeout = Duration(seconds: 20);
   _SessionWatch(this.client, this.sessionId, this.options) {
     _controller = StreamController<DshEvent>(onListen: _start, onCancel: _stop);
   }
@@ -1193,6 +1210,8 @@ class _SessionWatch {
   }
 
   Future<void> _loop() async {
+    // Opens that end without a snapshot back off; a snapshot resets the count.
+    var cleanEnds = 0;
     while (!_stopped) {
       _epoch?.retire();
       var epoch = _epoch = SessionFollowEpoch();
@@ -1216,33 +1235,53 @@ class _SessionWatch {
         stream = client.mux.open('session/follow', {'request': _followRequest()});
         _current = stream;
         var opened = false;
-        await for (final item in stream.items) {
-          if (_stopped) break;
-          if (!opened) {
-            final first = parseFollowFrame(sessionId, item, isResync: _lastSeq >= 0);
-            if (first is! SessionSnapshotEvent) throw const _Resync('follow opened without snapshot');
-            await _onSnapshot(first);
-            opened = true;
-            if (options.activate) {
-              unawaited(
-                client.activateSessionForInteraction(
-                  sessionId,
-                  epoch: epoch,
-                  allowed: () => !_stopped && (options.activationAllowed?.call() ?? true),
-                  onActivationChecked: options.onActivationChecked,
-                ),
-              );
+        final iterator = StreamIterator(stream.items);
+        try {
+          while (!_stopped) {
+            final bool hasNext;
+            try {
+              final next = iterator.moveNext();
+              hasNext = opened ? await next : await next.timeout(_firstSnapshotTimeout);
+            } on TimeoutException {
+              throw const _Resync('follow opened without snapshot');
             }
-          } else {
-            await _onFrame(item);
-            _resyncs = 0;
+            if (!hasNext) break;
+            final item = iterator.current;
+            if (!opened) {
+              final first = parseFollowFrame(sessionId, item, isResync: _lastSeq >= 0);
+              if (first is! SessionSnapshotEvent) throw const _Resync('follow opened without snapshot');
+              await _onSnapshot(first);
+              opened = true;
+              cleanEnds = 0;
+              if (options.activate) {
+                unawaited(
+                  client.activateSessionForInteraction(
+                    sessionId,
+                    epoch: epoch,
+                    allowed: () => !_stopped && (options.activationAllowed?.call() ?? true),
+                    onActivationChecked: options.onActivationChecked,
+                  ),
+                );
+              }
+            } else {
+              await _onFrame(item);
+              _resyncs = 0;
+            }
           }
+        } finally {
+          await iterator.cancel();
         }
         if (_stopped) break;
-        // The Host ended the follow without an error: reopen shortly.
+        // The Host ended the follow without an error: reopen after a growing
+        // delay, and give up when opens keep ending without a snapshot.
         epoch.retire();
         _emit(SessionSyncEvent(epoch));
-        if (!await _sleep(const Duration(milliseconds: 500))) break;
+        if (cleanEnds >= 5) {
+          if (!_stopped) _controller.addError(const DshProtocolException('session/follow closed by the Host repeatedly'));
+          break;
+        }
+        if (!await _backoff(cleanEnds)) break;
+        cleanEnds++;
       } on DshCarrierLostException {
         epoch.retire();
         continue;
