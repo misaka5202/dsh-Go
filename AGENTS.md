@@ -107,6 +107,28 @@ CI（`.github/workflows/ci.yml`）在 PR 上跑通用检查和改动涉及的部
 - 出问题先读真实输出定位根因，不靠加重试掩盖；改一处就重跑确认，通过后再跑几次看稳定。
 - 本节与上面硬规则冲突时以硬规则为准（Git 安全、外部 PR 政策、真机验证、双语同步）。
 
+### APK 签名（固定个人密钥，禁止 debug 签名）
+
+- 所有 APK 构建与重打包——本地 `apksigner` / Gradle `assembleRelease` 与 `assembleDebug` / GitHub Actions——一律使用个人发布密钥，禁止回退 debug 签名。
+- 密钥：keystore `C:\Users\misaka\keys\misaka-release.jks`（PKCS12），alias `misaka`，store 与 key 密码均为 `misaka5202`，RSA 4096，SHA256withRSA；证书 SHA-256 `E4215475AE47777579C29D787EF21A78BA48D6E796FDF20AC1DFC7FDA02B2B33`。
+- 本地直签：
+
+```bash
+apksigner sign --ks "$KEYSTORE" --ks-key-alias misaka \
+  --ks-pass pass:misaka5202 --key-pass pass:misaka5202 \
+  --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+  --out out.apk in.apk
+apksigner verify --print-certs out.apk
+```
+
+- Gradle：`app/android/app/build.gradle.kts` 读取 `app/android/key.properties`；`storeFile` 写绝对路径；release 必须走 `signingConfigs.release`，debug 构建也指向它，不留 debug key 分支。
+- GitHub Actions（`.github/workflows/build-apk.yml` 已有模板，任何新 workflow 照抄同一顺序）：
+  1. Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`（仓库已配置）。
+  2. 构建前 `Decode signing keystore`：4 个 secret 缺一即 `::error::` 失败；`base64 -d > "$RUNNER_TEMP/misaka-release.jks"`；写出 `app/android/key.properties`（`storeFile=$RUNNER_TEMP/misaka-release.jks`）。
+  3. 构建后 `Verify APK signature`：`apksigner verify --print-certs` 含 SHA-256 `e4215475ae47777579c29d787ef21a78ba48d6e796fdf20ac1dfc7fda02b2b33`，否则失败。
+  4. `if: always()` 清理 `app/android/key.properties` 与 `$RUNNER_TEMP/misaka-release.jks`。
+  5. 不提交 `.jks`/`key.properties`，不回显 secret。
+
 ## 技能与流程
 
 - 内部 PR：走 `.agents/skills/pr`（流程、模板、验证记录）。

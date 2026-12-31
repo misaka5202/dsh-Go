@@ -1,8 +1,9 @@
-# Fork-only lite build: the upstream release flow needs a self-hosted runner, a
-# release keystore and the bundled Linux runtime (runtime/build-runtime.sh).
-# This workflow builds a single-ABI APK and skips the runtime bundle, so release
-# signing falls back to the debug key (app/android/app/build.gradle.kts already
-# does that without key.properties). arm64 is the phone build, x64 the emulator
+# Fork-only lite build: the upstream release flow needs a self-hosted runner and
+# the bundled Linux runtime (runtime/build-runtime.sh). This workflow builds a
+# single-ABI APK, skips the runtime bundle, and signs with the personal release
+# keystore from repository secrets (KEYSTORE_BASE64 / KEYSTORE_PASSWORD /
+# KEY_ALIAS / KEY_PASSWORD). Missing secrets fail the job instead of silently
+# falling back to the debug key. arm64 is the phone build, x64 the emulator
 # build (MuMu on x86_64).
 name: Build APK
 
@@ -58,6 +59,27 @@ jobs:
           cache: true
       - name: Toolchain versions
         run: flutter --version && java -version
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing signing secret: $name"
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/misaka-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/misaka-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > app/android/key.properties
       - name: Build the APK
         working-directory: app
         env:
@@ -77,6 +99,17 @@ jobs:
             [ "$attempt" = 3 ] && exit 1
             sleep $((attempt * 30))
           done
+      - name: Verify APK signature
+        working-directory: app
+        run: |
+          set -euo pipefail
+          apk=$(ls build/app/outputs/flutter-apk/*.apk | head -n 1)
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "$apk"
+          "$apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: e4215475ae47777579c29d787ef21a78ba48d6e796fdf20ac1dfc7fda02b2b33"
+      - name: Remove signing files
+        if: always()
+        run: rm -f app/android/key.properties "$RUNNER_TEMP/misaka-release.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-go-1.0.16-fork-${{ inputs.flavor || 'arm64' }}
