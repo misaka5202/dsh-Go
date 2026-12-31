@@ -5183,6 +5183,23 @@
   "hubSessionNotStarted": "未开始",
   "hubSessionTurnUsage": "每轮用量",
   "hubSessionNoSubagents": "没有派出子代理",
+  "hubSessionNoCommands": "还没有运行过命令",
+  "hubSessionCommandCount": "共 {count} 条命令",
+  "@hubSessionCommandCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubSessionCommandsRunning": "运行中 {count}",
+  "@hubSessionCommandsRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hubSessionDelegations": "派活记录",
   "hubTabTrajectory": "轨迹",
   "hubTabChanges": "改动",
@@ -5190,6 +5207,7 @@
   "hubTabProgress": "进度",
   "hubTabContext": "上下文",
   "hubTabSubagents": "子代理",
+  "hubTabCommands": "命令",
   "hubPlugins": "插件",
   "hubSettingsFullAccessTitle": "开启完全权限？",
   "hubSettingsFullAccessBody": "AI 执行命令、改动文件前不再问你。",

@@ -9,6 +9,7 @@ enum SessionTab {
   changes,
   files,
   progress,
+  commands,
   context,
   subagents,
 
@@ -20,6 +21,7 @@ enum SessionTab {
     SessionTab.changes => appL10n.hubTabChanges,
     SessionTab.files => appL10n.hubTabFiles,
     SessionTab.progress => appL10n.hubTabProgress,
+    SessionTab.commands => appL10n.hubTabCommands,
     SessionTab.context => appL10n.hubTabContext,
     SessionTab.subagents => appL10n.hubTabSubagents,
     SessionTab.plugins => appL10n.hubPlugins,

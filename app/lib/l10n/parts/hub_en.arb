@@ -24,6 +24,23 @@
   "hubSessionNotStarted": "Not started",
   "hubSessionTurnUsage": "Usage by turn",
   "hubSessionNoSubagents": "No subagents sent",
+  "hubSessionNoCommands": "No commands have run yet",
+  "hubSessionCommandCount": "{count, plural, =1{1 command} other{{count} commands}}",
+  "@hubSessionCommandCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubSessionCommandsRunning": "{count, plural, =1{1 running} other{{count} running}}",
+  "@hubSessionCommandsRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hubSessionDelegations": "Delegation history",
   "hubTabTrajectory": "Trajectory",
   "hubTabChanges": "Changes",
@@ -31,6 +48,7 @@
   "hubTabProgress": "Progress",
   "hubTabContext": "Context",
   "hubTabSubagents": "Subagents",
+  "hubTabCommands": "Commands",
   "hubPlugins": "Plugins",
   "hubSettingsFullAccessTitle": "Turn on Full access?",
   "hubSettingsFullAccessBody": "AI won’t ask before running commands or changing files.",

@@ -21,12 +21,14 @@ import '../chat/diff_page.dart';
 import '../chat/run_info.dart';
 import '../chat/step_detail_page.dart';
 import '../chat/trajectory_sheet.dart';
+import '../chat/tool_view.dart';
 import '../chat/turn_summary.dart';
 import '../chat/usage_sheet.dart';
 import '../chat/widgets/activity_strip.dart' show TodoProgress;
 import '../chat/widgets/change_card.dart' show DiffCounts;
 import '../chat/widgets/live_clock.dart';
 import '../common/app_sheet.dart' show SheetIconButton, kSheetGutter;
+import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../common/feature_tile.dart';
@@ -1325,6 +1327,130 @@ class ContextTab extends ConsumerWidget {
                 ),
             ],
           ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 命令 (commands)
+
+/// 会话里跑过的 shell 命令:正在运行的置顶,其余按时间倒序。
+class CommandsTab extends ConsumerWidget {
+  const CommandsTab({super.key, required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final dsh = DshColors.of(context);
+    final calls = ref
+        .watch(
+          chatProvider(sessionId).select(
+            (s) => _DetailItems(
+              s.items.whereType<ToolChatItem>().where((item) => item.name == 'bash' || item.name == 'pwsh'),
+            ),
+          ),
+        )
+        .items;
+    if (calls.isEmpty) {
+      return _Empty(l10n.hubSessionNoCommands, icon: AppIcons.command);
+    }
+    final turns = ref.watch(chatProvider(sessionId).select((s) => s.turns));
+    TraceSpan? spanOf(String callId) {
+      for (final trace in turns) {
+        for (final span in trace.spans) {
+          if (span.callId == callId && span.kind != TraceKind.approval) return span;
+        }
+      }
+      return null;
+    }
+
+    int? turnOf(String callId) {
+      for (final trace in turns) {
+        if (trace.spans.any((s) => s.callId == callId)) return trace.turn;
+      }
+      return null;
+    }
+
+    final views = [for (final call in calls) (call, ToolView.of(call))];
+    final active = [for (final entry in views) if (entry.$2.isActive) entry];
+    final done = [for (final entry in views.reversed) if (!entry.$2.isActive) entry];
+    final shown = [...active, ...done];
+
+    return ListView(
+      padding: _listPadding(context),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: Row(
+            children: [
+              Text(
+                l10n.hubSessionCommandCount(calls.length),
+                style: theme.textTheme.labelLarge?.copyWith(color: dsh.textTertiary),
+              ),
+              const Spacer(),
+              if (active.isNotEmpty)
+                Text(
+                  l10n.hubSessionCommandsRunning(active.length),
+                  style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+                ),
+            ],
+          ),
+        ),
+        ListPageCard(
+          children: [
+            for (final (i, (call, view)) in shown.indexed)
+              FadeSlideIn(
+                index: i,
+                child: Builder(
+                  builder: (context) {
+                    final command = view.command ?? view.summary;
+                    final running = view.isActive;
+                    final status = switch (call.status) {
+                      ToolStatus.succeeded => l10n.commonCompleted,
+                      ToolStatus.failed => l10n.commonFailed,
+                      ToolStatus.cancelled => l10n.commonCancelled,
+                      ToolStatus.denied => l10n.commonDeclined,
+                      _ => l10n.commonInProgress,
+                    };
+                    final span = spanOf(call.callId);
+                    final turn = turnOf(call.callId);
+                    return ListPageRow(
+                      leading: running
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
+                              child: const SizedBox(width: 8, height: 8),
+                            )
+                          : null,
+                      icon: running ? null : AppIcons.command,
+                      title: command.isEmpty ? call.name : command,
+                      titleMaxLines: 2,
+                      titleStyle: AppType.monoLabel(
+                        color: theme.colorScheme.onSurface,
+                      ).copyWith(fontSize: 13, height: 1.45),
+                      subtitle: [
+                        status,
+                        if (span?.duration case final d?) formatSpan(d),
+                        if (turn != null) l10n.hubSessionTurn(turn),
+                      ].join(' · '),
+                      subtitleColor: call.status == ToolStatus.failed ? dsh.danger : null,
+                      onTap: command.isEmpty
+                          ? null
+                          : () async {
+                              final messenger = ScaffoldMessenger.maybeOf(context);
+                              HapticFeedback.lightImpact();
+                              await Clipboard.setData(ClipboardData(text: command));
+                              messenger?.showBriefNotice(l10n.commonCopied);
+                            },
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
