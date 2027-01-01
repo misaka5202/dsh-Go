@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dsh_app/platform/platform_bridge.dart';
 import 'package:dsh_app/state/app_icon_state.dart';
 import 'package:dsh_app/state/icon_shortcut_state.dart';
 import 'package:dsh_app/ui/settings/appearance/icon_shortcut_sheet.dart';
@@ -16,6 +17,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
+
+class _Bridge extends PlatformBridge {
+  _Bridge(this.asked, this.answer);
+
+  final List<String> asked;
+  final String? answer;
+
+  @override
+  Future<String?> openVendorSettings(String vendorSwitch) async {
+    asked.add(vendorSwitch);
+    return answer;
+  }
+}
 
 class _Channel extends IconShortcutChannel {
   _Channel(this.answer);
@@ -103,8 +117,9 @@ void main() {
   group('where to allow it', () {
     test('the maker\'s own permission page (popup in the ACCESS table), else nothing opened', () async {
       final asked = <String>[];
+      final bridge = _Bridge(asked, 'vendor');
       final container = ProviderContainer(
-        overrides: [],
+        overrides: [platformBridgeProvider.overrideWithValue(bridge)],
       );
       addTearDown(container.dispose);
       expect(await container.read(iconShortcutChannelProvider).openAppSettings(), isTrue);

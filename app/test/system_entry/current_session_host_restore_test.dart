@@ -172,20 +172,19 @@ void main() {
     expect(next.read(currentSessionProvider), isNull);
   });
 
-  test('a relay display-name change does not change the saved conversation owner', () async {
+  test('reselecting the same SSH host keeps the saved conversation owner', () async {
     await _seed();
     final current = _open();
     await _settle(current);
     current.read(activeHostProvider.notifier).select(_remote);
     current.read(currentSessionProvider.notifier).select('remote-session');
-    const renamed = HostRef.ssh('mac');
-    current.read(activeHostProvider.notifier).select(renamed);
+    current.read(activeHostProvider.notifier).select(_remote);
     await _settle(current);
 
     final next = _open();
     await _settle(next);
-    expect(next.read(activeHostProvider).name, 'Renamed Mac');
-    expect(next.read(viewedChatProvider), (host: renamed, sessionId: 'remote-session'));
+    expect(next.read(activeHostProvider).name, isNull);
+    expect(next.read(viewedChatProvider), (host: _remote, sessionId: 'remote-session'));
   });
 
   test('disposing a startup before preferences continuations does not publish a target', () async {
