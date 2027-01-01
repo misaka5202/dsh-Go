@@ -71,7 +71,10 @@ enum AskAiTopic {
   /// The page of `docs/guide/<lang>/` that answers [question].
   String get guidePage => switch (this) {
     overview || fullAccess || phoneFiles => '10-settings',
-    phoneControl || phoneAlways || appRules => '04-phone-control',
+    // 04-phone-control left the guide with the 手机操控 stack; these topics
+    // survive only as the removed notices' ask slots, and 10-settings is
+    // where 手机操控 was configured.
+    phoneControl || phoneAlways || appRules => '10-settings',
     allowForChat => '01-chat',
     plugins => '08-plugins',
     remote => '03-engine-hosts',

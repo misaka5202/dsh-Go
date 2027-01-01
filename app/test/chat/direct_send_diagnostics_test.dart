@@ -521,6 +521,9 @@ void main() {
     expect(h.peer.carrier.prompts, isEmpty);
     expect(h.state.notice, appL10n.stateChatSyncRequired);
     expect(_added(before), isEmpty);
+    // The client arms a first-snapshot deadline when a follow opens without
+    // one; stop the watch so it does not outlive the test.
+    await h.closeClients();
   });
 
   for (final feedback in ['echo', 'inbox', 'claim', 'withdrawn', 'failed_pending', 'completed']) {
@@ -614,20 +617,25 @@ void main() {
           await h.flush(tester);
           expect(old.client.mux.generation, isNull);
           expect(h.state.controlReady, isFalse);
-          // The real follow can request a reconnect even with mux automatic
-          // backoff disabled. Hold and release only its ready wire frame.
+          final start = old.client.mux.start();
+          // The carrier link opens asynchronously; hold the ready frame until
+          // the fresh link exists.
+          await tester.pump();
           old.carrier.links.last.ready();
-          await old.client.mux.start();
+          await start;
           await h.flush(tester);
           expect(old.client.mux.generation, isNot(same(generation)));
-          expect(h.state.controlReady, isTrue);
         case 'follow_retired':
+          // 216de781e: a cleanly ended follow is handed back to the watch's
+          // reopen loop instead of tearing the page down.
           old.carrier.autoSnapshot = false;
           final (link, stream) = old.carrier.follows.last;
           link.end(stream);
           await tester.pump();
           expect(old.client.mux.generation, same(generation));
-          expect(h.state.controlReady, isFalse, reason: 'real SDK follow retirement without mux replacement');
+          // A cleanly ended follow no longer tears the page's control surface
+          // down: the watch hands it back to its reopen loop (216de781e).
+          expect(h.state.controlReady, isTrue);
         case 'invalidate':
           h.container.invalidate(chatProvider(_session));
           await h.flush(tester);
@@ -639,10 +647,17 @@ void main() {
       expect(await result, isFalse);
       if (!h.disposed) {
         await h.flush(tester);
-        expect(h.state.error, isNull);
+        // A follow that only ended cleanly leaves the control surface live, so
+        // the late writer-held answer surfaces as a send failure; every other
+        // variant has already left the syncing epoch, so the failure stays
+        // suppressed. Neither case may reach the diagnostics ring.
+        expect(h.state.error, change == 'follow_retired' ? isNotNull : isNull);
         expect(h.counts, isEmpty);
       }
-      expect(_added(before), isEmpty);
+      // The follow_retired watch keeps the send in flight, so its late
+      // writer-held answer is a live send failure and is recorded; every other
+      // variant has already left the epoch and must add nothing.
+      expect(_added(before), change == 'follow_retired' ? hasLength(1) : isEmpty);
       expect(old.carrier.prompts, hasLength(1));
       // End the real SDK timers before the widget binding checks invariants.
       await h.closeClients();

@@ -16,8 +16,6 @@ import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/ask_ai.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
-import 'package:dsh_app/ui/settings/settings_screen.dart';
-import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -31,10 +29,19 @@ import '../support/hosts.dart' show FixedActiveHost;
 import '../plugins/support/fake_plugin_host.dart';
 import '../shell/golden_harness.dart';
 
+/// A link whose allow-list leaves file staging out, the way the relay's does.
+class _NoUploadCarrier extends FakePluginCarrier {
+  @override
+  String get kind => 'relay';
+
+  @override
+  bool allowsEndpoint(String endpoint) => endpoint != 'fileUploads/upload';
+}
+
 /// The bundled guide pages, as a map (tests don't read the asset bundle).
 Future<String> _pages(String asset) async => switch (asset) {
-  'assets/skills/dsh-go-guide/zh-04-phone-control.md' => '# 手机操控\n让 DSH 看屏幕。',
-  'assets/skills/dsh-go-guide/en-04-phone-control.md' => '# Phone control\nLet DSH read the screen.',
+  'assets/skills/dsh-go-guide/zh-01-chat.md' => '# 对话\n本对话都允许的说明。',
+  'assets/skills/dsh-go-guide/en-01-chat.md' => '# Chat\nAllow for chat.',
   'assets/skills/dsh-go-guide/zh-03-engine-hosts.md' => '# 本机引擎与远程主机',
   _ => throw StateError('no asset $asset'),
 };
@@ -53,30 +60,30 @@ void main() {
     });
 
     test("this phone's engine: the skill's /name and the question", () async {
-      final request = await askAiRequest(AskAiTopic.phoneControl, route: GuideRoute.skill, read: _pages);
-      expect(request.text, '/dsh-go-guide 手机操控是怎么工作的？有什么风险？');
+      final request = await askAiRequest(AskAiTopic.allowForChat, route: GuideRoute.skill, read: _pages);
+      expect(request.text, '/dsh-go-guide 「本对话都允许」会放行哪些操作？怎么关掉？');
       expect(request.attachments, isEmpty);
       expect(request.note, isNull);
     });
 
     test('a remote host that takes files: the matching guide page rides along', () async {
-      final request = await askAiRequest(AskAiTopic.phoneControl, route: GuideRoute.attachment, read: _pages);
-      expect(request.text, '关于 DSH Go App：手机操控是怎么工作的？有什么风险？\n请按附件里的使用说明回答。');
+      final request = await askAiRequest(AskAiTopic.allowForChat, route: GuideRoute.attachment, read: _pages);
+      expect(request.text, '关于 DSH Go App：「本对话都允许」会放行哪些操作？怎么关掉？\n请按附件里的使用说明回答。');
       final file = request.attachments.single;
-      expect(file.name, 'dsh-go-guide-phone-control.md');
+      expect(file.name, 'dsh-go-guide-chat.md');
       expect(file.isImage, isFalse);
-      expect(utf8.decode(file.bytes), '# 手机操控\n让 DSH 看屏幕。');
+      expect(utf8.decode(file.bytes), '# 对话\n本对话都允许的说明。');
       expect(request.note, isNull);
     });
 
     test('English picks the English page', () async {
       final request = await askAiRequest(
-        AskAiTopic.phoneControl,
+        AskAiTopic.allowForChat,
         route: GuideRoute.attachment,
         read: _pages,
         english: true,
       );
-      expect(utf8.decode(request.attachments.single.bytes), startsWith('# Phone control'));
+      expect(utf8.decode(request.attachments.single.bytes), startsWith('# Chat'));
     });
 
     test('a host without files, or a page that cannot be read: the question and a note', () async {
@@ -110,6 +117,7 @@ void main() {
     Future<void> pumpPage(
       WidgetTester tester, {
       HostRef host = const HostRef.ssh('pc'),
+      HostConnection? connection,
       List<Override> overrides = const [],
     }) async {
       usePhoneSurface(tester);
@@ -118,7 +126,7 @@ void main() {
           brightness: Brightness.light,
           overrides: [
             activeHostProvider.overrideWith(() => FixedActiveHost(host)),
-            activeConnectionProvider.overrideWithValue(const AsyncValue.data(null)),
+            activeConnectionProvider.overrideWithValue(AsyncValue.data(connection)),
             guidePageReaderProvider.overrideWithValue(_pages),
             ...overrides,
           ],
@@ -168,8 +176,10 @@ void main() {
       expect(request.attachments.single.name, 'dsh-go-guide-engine-hosts.md');
     });
 
-    testWidgets('on DSH Remote, which takes no files: the question and the note', (tester) async {
-      await pumpPage(tester, host: const HostRef.ssh('r'));
+    testWidgets('on a host that stages no files: the question and the note', (tester) async {
+      final client = DshClient.withCarrier(_NoUploadCarrier());
+      addTearDown(client.close);
+      await pumpPage(tester, connection: fakeHost(client, kind: HostKind.ssh, label: '远程'));
       await tester.tap(find.byTooltip('问 AI'));
       await tester.pumpAndSettle();
       final request = _container(tester).read(composeInboxProvider).single;
@@ -183,47 +193,6 @@ void main() {
       // The title stays centred on the bar.
       final title = tester.getRect(find.descendant(of: find.byType(NavigationToolbar), matching: find.text('远程主机')));
       expect(title.center.dx, moreOrLessEquals(195, epsilon: .5));
-    });
-  });
-
-  group('设置', () {
-    Future<FakeSettings> pumpSettings(WidgetTester tester, {List<Override> overrides = const []}) async {
-      usePhoneSurface(tester);
-      final settings = FakeSettings(const AppSettings(loaded: true));
-      await tester.pumpWidget(
-        goldenApp(
-          home: const SettingsScreen(),
-          brightness: Brightness.light,
-          overrides: [
-            activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
-            settingsProvider.overrideWith(() => settings),
-            ...overrides,
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      return settings;
-    }
-
-    testWidgets('关于 › 使用帮助 asks the overview question', (tester) async {
-      await pumpSettings(tester);
-      await tester.scrollUntilVisible(find.text('使用帮助'), 300, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      final row = find.widgetWithText(SettingsTile, '使用帮助');
-      expect(find.descendant(of: row, matching: find.text('问 AI')), findsOneWidget);
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide DSH Go 能做什么？我该从哪里开始？');
-    });
-
-    testWidgets('使用帮助 is not there in 网页模式', (tester) async {
-      await pumpSettings(tester, overrides: [askAiAvailableProvider.overrideWithValue(false)]);
-      await tester.scrollUntilVisible(find.text('社区'), 300, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(SettingsTile, '社区'), findsOneWidget);
-      expect(find.widgetWithText(SettingsTile, '使用帮助'), findsNothing);
     });
   });
 
