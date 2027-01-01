@@ -2,7 +2,6 @@
 // Real HomeShell/settings/plugins routes and real production undo controllers.
 import 'dart:async';
 
-import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -10,7 +9,6 @@ import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/common/undo_notice_window.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
-import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -23,6 +21,11 @@ import '../plugins/support/fake_plugin_host.dart' show bundleJson;
 import '../plugins/support/notice_on_top.dart';
 import '../shell/golden_harness.dart';
 import '../workspace/support.dart';
+
+class ActivePluginList extends PluginListActivation {
+  @override
+  bool build() => true;
+}
 
 class _Host extends FakeWorkspaceHost {
   final archiveReply = Completer<void>();
@@ -70,11 +73,14 @@ Future<(_Host, ProviderContainer, ScaffoldMessengerState, Route<dynamic>)> _star
     goldenApp(
       brightness: Brightness.light,
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
-      overrides: workspaceOverrides(
-        host,
-        current: 's1',
-        prefs: const WorkspacePrefs(loaded: true, selected: 'ws-1'),
-      ),
+      overrides: [
+        ...workspaceOverrides(
+          host,
+          current: 's1',
+          prefs: const WorkspacePrefs(loaded: true, selected: 'ws-1'),
+        ),
+        pluginListActiveProvider.overrideWith(ActivePluginList.new),
+      ],
     ),
   );
   await _settle(tester);
@@ -97,24 +103,18 @@ Future<void> _archive(WidgetTester tester) async {
 }
 
 Future<Route<dynamic>> _openPlugins(WidgetTester tester, ScaffoldMessengerState root) async {
-  // f87 visible route is drawer Settings -> Plugins, not the unused enum case.
-  if (find.byTooltip('设置').hitTestable().evaluate().isEmpty) {
-    await tester.dragFrom(const Offset(1, 300), const Offset(320, 0));
+  // f87: 设置 hub no longer lists plugins; the visible route is the quick panel's 插件 shortcut.
+  if (find.byKey(const ValueKey('quick-panel-plugins')).hitTestable().evaluate().isEmpty) {
+    // The drawer may still be open even when every session row was archived
+    // away; its scrim tap closes it before the chat swipe.
+    if (find.byType(SessionsDrawer).evaluate().isNotEmpty) {
+      await tester.tapAt(const Offset(360, 300));
+      await _settle(tester);
+    }
+    await tester.dragFrom(const Offset(389, 300), const Offset(-300, 0));
     await _settle(tester);
   }
-  await tester.tap(find.byTooltip('设置'));
-  await tester.pumpAndSettle();
-  await _settle(tester);
-  final settings = tester.element(find.byType(SettingsScreen));
-  final pluginTile = find.text(settings.l10n.hubPlugins);
-  await tester.scrollUntilVisible(
-    pluginTile,
-    300,
-    scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first,
-  );
-  await tester.pumpAndSettle();
-  await tester.ensureVisible(pluginTile);
-  await tester.pumpAndSettle();
+  final pluginTile = find.byKey(const ValueKey('quick-panel-plugins'));
   expect(pluginTile.hitTestable(), findsOneWidget);
   await tester.tap(pluginTile);
   await _settle(tester);
@@ -150,9 +150,7 @@ Future<PendingPluginRemoval> _remove(
 }
 
 Future<void> _backHome(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('返回')); // Plugins -> Settings.
-  await _settle(tester);
-  await tester.tap(find.byTooltip('返回')); // Settings -> HomeShell.
+  await tester.tap(find.byTooltip('返回')); // Plugins -> HomeShell.
   await _settle(tester);
 }
 

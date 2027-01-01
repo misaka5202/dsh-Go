@@ -47,6 +47,11 @@ class FixedHost extends ActiveHostController {
   HostRef build() => HostRef.local;
 }
 
+class ActivePluginList extends PluginListActivation {
+  @override
+  bool build() => true;
+}
+
 class SwitchWorkspaces extends WorkspacesController {
   SwitchWorkspaces([this.initial = const WorkspacesState(status: WorkspacesStatus.ready)]);
   final WorkspacesState initial;
@@ -123,6 +128,7 @@ List<Override> listOverrides(
   SwitchWorkspacePrefs? prefs,
 }) => [
   activeHostProvider.overrideWith(FixedHost.new),
+  pluginListActiveProvider.overrideWith(ActivePluginList.new),
   switchConnectionProvider.overrideWith(() => SwitchConnection(host.connection)),
   activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
   switchIdentityProvider.overrideWith(() => SwitchIdentity(identity ?? ReadListIdentity.of(['profile-a']))),

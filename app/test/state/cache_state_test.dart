@@ -23,6 +23,11 @@ class _Active extends ActiveHostController {
   void select(HostRef host) => state = host;
 }
 
+class _ActivePlugins extends PluginListActivation {
+  @override
+  bool build() => true;
+}
+
 class _Connection extends Notifier<HostConnection?> {
   @override
   HostConnection? build() => null;
@@ -99,6 +104,7 @@ void main() {
       overrides: [
         activeHostProvider.overrideWith(_Active.new),
         activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(_connection))),
+        pluginListActiveProvider.overrideWith(_ActivePlugins.new),
         hostSessionsProvider.overrideWithValue(const {}),
         agentTeamBundleProvider.overrideWithValue(const AsyncData(null)),
       ],
