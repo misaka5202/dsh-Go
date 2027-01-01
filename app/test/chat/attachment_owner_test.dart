@@ -190,7 +190,9 @@ void main() {
           const ChatScreen(),
           overrides: [
             for (final override in ui.overrides)
-              if (override.origin != activeConnectionProvider && override.origin != activeConnectionProvider) override,
+              if (override.origin != activeConnectionProvider) override,
+            _connectionProvider.overrideWith(() => _Connection(connection)),
+            activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(_connectionProvider))),
           ],
         ),
       );

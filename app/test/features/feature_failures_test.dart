@@ -118,7 +118,7 @@ void main() {
     testWidgets('permission forced selection respects safe mode=$safe', (tester) async {
       await _pump(tester, const PermissionPage(), [
         activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
-        settingsProvider.overrideWith(() => _Settings(true)),
+        settingsProvider.overrideWith(() => _Settings(!safe)),
         permissionStateProvider.overrideWith((ref, id) async => _permission),
       ]);
       final selected = find.ancestor(

@@ -229,7 +229,7 @@ void main() {
       expect(_composerTexts(tester), contains('为什么？'));
     });
 
-    testWidgets('the sent message shows its quote; 编辑该内容并撤回 sends the rewind command', (tester) async {
+    testWidgets('the sent message shows its quote; 撤回 sends the rewind command', (tester) async {
       final quoted = _user(1, '> 第一次在 30 秒时超时\n\n那为什么会重试？');
       final harness = await _pump(tester, state: _state(prompt: quoted));
       expect(find.byType(BubbleQuote), findsOneWidget);
@@ -238,11 +238,11 @@ void main() {
 
       await tester.longPress(find.text('那为什么会重试？'));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
+      await tester.tap(find.widgetWithText(SettingsTile, '撤回'));
       await pumpFrames(tester);
       // Rewind drops the quote along with the turn: what goes back to the
-      // host is the command, not an edited copy of the text.
-      expect(harness.controllers['s1']!.sent, ['/rewind-plugin @1 chat']);
+      // host is the rewind request for that seq, not an edited copy of the text.
+      expect(harness.controllers['s1']!.rewinds, [1]);
     });
   });
 

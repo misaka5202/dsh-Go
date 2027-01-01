@@ -634,6 +634,7 @@ void main() {
               settingsProvider.overrideWith(
                 () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),
               ),
+              hostsProvider.overrideWith(() => _GateHosts(connected)),
             ],
           ),
         );
@@ -801,4 +802,16 @@ void main() {
       });
     }
   });
+}
+
+class _GateHosts extends HostsController {
+  _GateHosts(this.hasHost);
+  final bool hasHost;
+  @override
+  HostsState build() => HostsState(
+    loaded: true,
+    ssh: hasHost
+        ? const [SshHostConfig(id: 'ssh-1', name: 'pc', host: '10.0.0.1', user: 'u')]
+        : const [],
+  );
 }

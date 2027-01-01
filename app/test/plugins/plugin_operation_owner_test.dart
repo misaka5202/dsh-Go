@@ -13,7 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
-import '../state/read_list_refresh_test.dart' show FixedHost, SwitchConnection, switchConnectionProvider;
+import '../state/read_list_refresh_test.dart'
+    show ActivePluginList, FixedHost, SwitchConnection, switchConnectionProvider;
 import 'support/fake_plugin_host.dart';
 import 'support/notice_on_top.dart';
 
@@ -120,6 +121,7 @@ void main() {
         activeHostProvider.overrideWith(FixedHost.new),
         switchConnectionProvider.overrideWith(() => SwitchConnection(ah)),
         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
+        pluginListActiveProvider.overrideWith(ActivePluginList.new),
         readListIdentityProvider.overrideWithValue(null),
       ],
     );

@@ -360,7 +360,7 @@ void main() {
       'abi': 'arm64-v8a',
       'maker': 'vivo',
       'lang': 'zh',
-      'engine': 'direct',
+      'engine': 'none',
       'counts': {'turns': 5, 'voice': 2, 'phone': 0, 'share': 1, 'gen': 1, 'plugins': 3},
     });
     // Nothing in it reads like content or an identifier of the phone.

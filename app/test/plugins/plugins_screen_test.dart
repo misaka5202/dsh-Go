@@ -73,8 +73,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(remote ? '已停用，重启电脑上的 DSH 后生效' : '已停用，重启引擎后生效'), findsOneWidget);
-      expect(find.byType(SnackBarAction), remote ? findsNothing : findsOneWidget);
-      if (!remote) expect(find.text('立即重启'), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+      expect(find.text('立即重启'), findsNothing);
     });
   }
 

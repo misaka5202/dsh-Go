@@ -8,7 +8,6 @@
 
 import 'package:dsh_app/plugins/seams/seams.dart';
 import 'package:dsh_app/state/plugins_state.dart';
-import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart' show chatClock;
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart' show runClock;
 import 'package:dsh_app/ui/cordis/cordis_page.dart';
@@ -20,7 +19,6 @@ import 'package:dsh_app/ui/plugins/seats/cordis_island_seat.dart';
 import 'package:dsh_app/ui/plugins/seats/plugin_seat_page.dart';
 import 'package:dsh_app/ui/plugins/seats/session_plugins_tab.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
-import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/web/web_target.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -77,10 +75,6 @@ Future<void> _openProbeSheet(WidgetTester tester) async {
   await tester.tap(find.text('岛屿探针').first);
   await _settle(tester);
 }
-
-final _hub = [
-  settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
-];
 
 /// 对话详情 over the timed sample session (test/chat/support).
 Future<void> _pumpDetail(
@@ -177,29 +171,6 @@ void main() {
           seats: seatOverrides(inventory: seatInventory(occupancy: fullOccupancy)),
         );
         await match('seat_web_page');
-      });
-
-      testWidgets('settings hub: the plugins\' sections under 插件 ($mode)', (tester) async {
-        await _pump(
-          tester,
-          const SettingsScreen(),
-          brightness: brightness,
-          extra: _hub,
-          seats: seatOverrides(inventory: seatInventory(occupancy: fullOccupancy)),
-        );
-        await _reveal(tester, find.text('桌宠提醒'));
-        await match('seat_settings');
-      });
-
-      testWidgets('全部功能: plugin panels in 插件 ($mode)', (tester) async {
-        await _pump(
-          tester,
-          const AllFeaturesPage(),
-          brightness: brightness,
-          seats: seatOverrides(inventory: seatInventory(occupancy: fullOccupancy)),
-        );
-        await _reveal(tester, find.text('探针面板'));
-        await match('seat_all_features');
       });
 
       testWidgets('Cordis: the interactive region over the actions ($mode)', (tester) async {
@@ -491,36 +462,6 @@ void main() {
       await _settle(tester);
       expect(find.byType(PluginSeatPage), findsOneWidget);
       expect(find.byType(FakeIsland), findsOneWidget);
-    });
-  });
-
-  group('settings hub', () {
-    testWidgets('a section with an island opens its page; one without, DSH Web', (tester) async {
-      await _pump(
-        tester,
-        const SettingsScreen(),
-        extra: _hub,
-        seats: seatOverrides(inventory: seatInventory(occupancy: fullOccupancy)),
-      );
-      await _reveal(tester, find.text('桌宠提醒'));
-      await tester.tap(find.text('桌宠提醒'));
-      expect(openedWeb.single, const DshWebTarget(settings: DshWebSettings.general));
-      await tester.tap(find.text('岛屿探针'));
-      await _settle(tester);
-      expect(find.byType(PluginSeatPage), findsOneWidget);
-      expect(find.byType(FakeIsland), findsOneWidget);
-    });
-
-    testWidgets('no rows without plugin sections', (tester) async {
-      await _pump(
-        tester,
-        const SettingsScreen(),
-        extra: _hub,
-        seats: seatOverrides(inventory: seatInventory()),
-      );
-      await _reveal(tester, find.text('插件'));
-      expect(find.text('插件'), findsOneWidget); // the 插件 row itself
-      expect(find.text('岛屿探针'), findsNothing);
     });
   });
 

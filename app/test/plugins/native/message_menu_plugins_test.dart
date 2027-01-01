@@ -46,7 +46,7 @@ Future<FakeComposer> pumpReply(WidgetTester tester, FakeBridge bridge, {bool inC
 }
 
 Future<void> openMenu(WidgetTester tester) async {
-  await tester.longPress(find.textContaining('正文'));
+  await tester.tap(find.byTooltip('更多'));
   await tester.pumpAndSettle();
 }
 

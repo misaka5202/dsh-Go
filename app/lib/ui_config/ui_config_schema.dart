@@ -159,7 +159,6 @@ abstract final class UiSchema {
     'general',
     'account',
     'remote',
-    'phone',
     'engine',
     'diagnostics',
     'web',

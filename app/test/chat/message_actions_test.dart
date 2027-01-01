@@ -376,11 +376,11 @@ void main() {
       await tester.enterText(find.byType(TextField), '原对话草稿');
       await tester.longPress(find.text('帮我看看测试为什么失败'));
       await pumpFrames(tester);
-      for (final label in ['复制', '选择文字', '编辑该内容并撤回']) {
+      for (final label in ['复制', '选择文字', '撤回']) {
         expect(find.widgetWithText(SettingsTile, label), findsOneWidget);
       }
       expect(find.widgetWithText(SettingsTile, '编辑后重发'), findsNothing);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
+      await tester.tap(find.widgetWithText(SettingsTile, '撤回'));
       await pumpFrames(tester);
 
       // The host's rewind plugin runs as a command: nothing is sent to the
@@ -396,7 +396,7 @@ void main() {
       harness.controllers['s1']!.rewindResult = Future.value(false);
       await tester.longPress(find.text('帮我看看测试为什么失败'));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
+      await tester.tap(find.widgetWithText(SettingsTile, '撤回'));
       await pumpFrames(tester);
       expect(find.text('发送失败'), findsOneWidget);
     });

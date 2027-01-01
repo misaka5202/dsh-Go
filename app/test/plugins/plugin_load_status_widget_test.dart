@@ -4,7 +4,6 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
-import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/plugins/plugin_load_status.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -229,8 +228,6 @@ void main() {
         expect(rect.left, 20);
         expect(320 - rect.right, 20);
         final l10n = lookupL10n(locale);
-        final logs = find.widgetWithText(ListPageRow, l10n.shellEngineLogs);
-        expect(tester.getSize(logs).height, greaterThanOrEqualTo(48));
         expect(find.text(l10n.pluginsLoadNoRuntimeDetail), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

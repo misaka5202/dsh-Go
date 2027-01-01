@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
 import 'package:dsh_app/ui/settings/privacy_page.dart';
@@ -249,6 +250,7 @@ void main() {
             settingsProvider.overrideWith(
               () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),
             ),
+            hostsProvider.overrideWith(() => _GateHosts(connected)),
           ],
         ),
       );
@@ -269,4 +271,16 @@ void main() {
       expect(find.text(appL10n.usageUpgradeNotice), findsOneWidget);
     });
   });
+}
+
+class _GateHosts extends HostsController {
+  _GateHosts(this.hasHost);
+  final bool hasHost;
+  @override
+  HostsState build() => HostsState(
+    loaded: true,
+    ssh: hasHost
+        ? const [SshHostConfig(id: 'ssh-1', name: 'pc', host: '10.0.0.1', user: 'u')]
+        : const [],
+  );
 }

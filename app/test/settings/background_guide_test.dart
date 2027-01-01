@@ -22,6 +22,13 @@ class _VendorBridge extends PlatformBridge {
   }
 }
 
+class _ExemptVendorBridge extends _VendorBridge {
+  _ExemptVendorBridge(super.vendor);
+
+  @override
+  Future<bool?> batteryExempt() async => false;
+}
+
 const _makers = [
   'vivo / iQOO（OriginOS）',
   '小米 / Redmi（HyperOS、MIUI）',
@@ -39,7 +46,7 @@ void main() {
   );
 
   testWidgets('this phone\'s maker first: its switch opens in one tap, the others below', (tester) async {
-    final bridge = _VendorBridge('vivo');
+    final bridge = _ExemptVendorBridge('vivo');
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
@@ -68,7 +75,7 @@ void main() {
       goldenApp(
         home: const BackgroundGuidePage(),
         brightness: Brightness.light,
-        overrides: [],
+        overrides: [platformBridgeProvider.overrideWithValue(_VendorBridge('honor'))],
       ),
     );
     await tester.pumpAndSettle();

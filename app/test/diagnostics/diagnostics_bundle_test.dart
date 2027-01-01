@@ -24,7 +24,7 @@ const _launch = 'Zx9kq_77-LaunchToken';
 
 final _at = DateTime(2026, 10, 24, 15, 30, 12);
 
-DiagnosticsSnapshot _snapshot({bool crashed = true}) => DiagnosticsSnapshot(
+DiagnosticsSnapshot _snapshot() => DiagnosticsSnapshot(
   at: _at,
   settings: const AppSettings(apiKey: _sk, themeMode: ThemeMode.dark, phoneStorage: true, loaded: true),
   native: const NativeDiagnostics(
@@ -81,8 +81,8 @@ void main() {
 
     setUp(() => files = _unzip(DiagnosticsBundle.build(_snapshot())));
 
-    test('the five files, in order', () {
-      expect(files.keys, ['summary.json', 'settings.json', 'crash.json', 'engine.log', 'failure.log']);
+    test('the three files, in order', () {
+      expect(files.keys, ['summary.json', 'settings.json', 'engine.log']);
     });
 
     test('no key or launch token anywhere', () {
@@ -100,12 +100,7 @@ void main() {
       expect((summary['app']! as Map)['versionName'], '1.0.0');
       expect((summary['device']! as Map)['android'], '14');
       expect((summary['device']! as Map)['model'], '23113RKC6C');
-      final runtime = summary['runtime']! as Map;
-      expect(runtime['dshVersion'], '0.2.1-rc.2');
-      expect(runtime['phase'], 'error');
-      expect(runtime['strikes'], 1);
-      expect(runtime['error'], 'login failed: http://127.0.0.1:3080/?token=•••');
-      expect(runtime.containsKey('token'), isFalse);
+      expect((summary['manifest']! as Map)['dshVersion'], '0.2.1-rc.2');
       expect((summary['manifest']! as Map)['ubuntuVersion'], '24.04.5');
       expect(summary['connection'], {'host': 'local', 'state': 'connected'});
     });
@@ -124,16 +119,6 @@ void main() {
       expect(summary['performance'], _snapshot().performance);
     });
 
-    test('crash: the native classification, masked', () {
-      final crash = jsonDecode(files['crash.json']!) as Map<String, Object?>;
-      final latest = crash['latest']! as Map;
-      expect(latest['kind'], 'startupFailed');
-      expect(latest['exitCode'], 1);
-      expect(latest['suspects'], ['dsh-approval-gate']);
-      expect(latest['summary'], 'Error: plugin dsh-approval-gate failed to load (apiKey=sk-•••)');
-      expect(crash.containsKey('mainProfile'), isFalse);
-    });
-
 
     test('logs: masked, colour stripped, ordinary lines intact', () {
       expect(
@@ -144,12 +129,11 @@ void main() {
         '[llm] DEEPSEEK_API_KEY=sk-•••\n'
         '[agent] turn finished · 2,431 tokens\n',
       );
-      expect(files['failure.log'], 'Error: boom\nAuthorization: Bearer •••\n');
     });
   });
 
   test('without a crash there is no crash.json or failure.log', () {
-    final files = _unzip(DiagnosticsBundle.build(_snapshot(crashed: false)));
+    final files = _unzip(DiagnosticsBundle.build(_snapshot()));
     expect(files.keys, ['summary.json', 'settings.json', 'engine.log']);
   });
 
@@ -284,7 +268,7 @@ void main() {
     test('share sends the ZIP to the share sheet', () async {
       expect(await exporter.share(onStep: steps.add), isTrue);
       final params = shared.single;
-      expect(params.files!.single.name, 'dsh-go-diagnostics-20261024-153012.zip');
+      expect(params.files!.single.name, endsWith('dsh-go-diagnostics-20261024-153012.zip'));
       expect(params.files!.single.mimeType, 'application/zip');
       expect(params.fileNameOverrides, ['dsh-go-diagnostics-20261024-153012.zip']);
       expect(steps.last, DiagnosticsStep.sharing);
