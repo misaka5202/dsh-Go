@@ -9,8 +9,6 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.voice.VoiceDiagnostics
-import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
-import io.github.ccch1mneyyy.dsh_app.runtime.RuntimeManifest
 import io.github.ccch1mneyyy.dsh_app.update.ApkInstaller
 import org.json.JSONObject
 import java.io.File
@@ -22,12 +20,9 @@ import kotlin.concurrent.thread
  *
  * - `info` → `{app: {versionName, versionCode, abi}, device: {manufacturer, brand, model,
  *   android, sdkInt, abis, memoryMb, freeStorageMb, display: {widthPx, heightPx, density,
- *   densityDpi, fontScale}}, manifest: {runtimeVersion, abi,
- *   dshVersion, nodeVersion, pnpmVersion, ubuntuVersion, prootVersion, rootfsBytes,
- *   uncompressedBytes, files}}` (the bundled runtime's `assets/runtime/manifest.json`).
+ *   densityDpi, fontScale}}, manifest: {}}` (no local runtime is bundled).
  * - `engineLog {maxBytes}` → the last lines of the engine's log file (`dsh.log`, and the
- *   rotated `dsh.log.1` before it), which outlives the app process. Lines were already
- *   masked when written (`CrashClassifier.redact`); Dart masks them again.
+ *   rotated `dsh.log.1` before it), when one exists; empty otherwise. Dart masks them again.
  *
  * System IME capture returns only allowlisted events; raw lines are confined to the
  * privileged parser and are never returned, persisted or sent to the engine log.
@@ -58,7 +53,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to manifest(), "voice" to VoiceDiagnostics.snapshot(context)) }
+            "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to emptyMap<String, Any?>(), "voice" to VoiceDiagnostics.snapshot(context)) }
             "collectSystemIme" -> systemIme.collect(result)
             "cancelSystemIme" -> { systemIme.cancel(); result.success(null) }
             "engineLog" -> {
@@ -97,8 +92,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
         return mapOf(
             // Existing Dart device maps reach summary.json unchanged. These are the last accepted
             // probe facts in this process, not a live self-test or a hardware capability promise.
-            "backgroundInputProbe" to (PhoneControl.peek()?.backgroundProbeDiagnostics()
-                ?: mapOf("v" to 1, "observed" to false, "connectionFailure" to false)),
+            "backgroundInputProbe" to mapOf("v" to 1, "observed" to false, "connectionFailure" to false),
             "manufacturer" to Build.MANUFACTURER,
             "brand" to Build.BRAND,
             "model" to Build.MODEL,
@@ -124,11 +118,6 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
         )
     }
 
-    private fun manifest(): Map<String, Any?> {
-        val json = runCatching { RuntimeManifest.load(context).raw }.getOrNull() ?: return emptyMap()
-        return manifestSummary(json)
-    }
-
     private fun engineLog(maxBytes: Int): List<String> {
         val dir = File(context.filesDir, "runtime/logs")
         val current = File(dir, "dsh.log")
@@ -144,25 +133,6 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
         private const val MB = 1024L * 1024L
         private const val DEFAULT_LOG_BYTES = 512 * 1024
         private const val MAX_LOG_BYTES = 4 * 1024 * 1024
-
-        /** The manifest fields a bug report needs; checksums, notes and launch details left out. */
-        fun manifestSummary(json: JSONObject): Map<String, Any?> {
-            fun str(key: String) = json.optString(key).ifEmpty { null }
-            fun long(key: String) = json.optLong(key, -1L).takeIf { it >= 0 }
-            val entries = json.optJSONObject("entries")
-            return mapOf(
-                "runtimeVersion" to str("runtimeVersion"),
-                "abi" to str("abi"),
-                "dshVersion" to str("dshVersion"),
-                "nodeVersion" to str("nodeVersion"),
-                "pnpmVersion" to str("pnpmVersion"),
-                "ubuntuVersion" to str("ubuntuVersion"),
-                "prootVersion" to str("prootVersion"),
-                "rootfsBytes" to long("rootfsBytes"),
-                "uncompressedBytes" to long("uncompressedBytes"),
-                "files" to entries?.optLong("file", -1L)?.takeIf { it >= 0 },
-            ).filterValues { it != null }
-        }
 
         /** The last whole lines of [file] within [maxBytes]; empty when it is missing. */
         fun tail(file: File, maxBytes: Int): List<String> {

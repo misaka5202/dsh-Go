@@ -21,7 +21,6 @@ import '../community/community_page.dart';
 import '../cordis/cordis_page.dart';
 import '../files/files_page.dart';
 import '../forum/forum_home_page.dart';
-import '../phone/phone_control_screen.dart';
 import '../plugins/plugin_detail_sheet.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_seat_page.dart';
@@ -397,14 +396,6 @@ final featureSections = <FeatureSection>[
       summary: (l10n) => l10n.catalogPermissionSummary,
       icon: AppIcons.permissions,
       native: (id) => PermissionPage(sessionId: id),
-    ),
-    FeatureItem.localized(
-      id: 'phone',
-      title: (l10n) => l10n.catalogPhoneControl,
-      summary: (l10n) => l10n.catalogPhoneControlSummary,
-      icon: AppIcons.phoneControl,
-      tile: FeatureKind.phone,
-      native: (_) => const PhoneControlScreen(),
     ),
     FeatureItem.localized(
       id: 'remote',

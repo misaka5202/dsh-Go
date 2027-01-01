@@ -16,10 +16,9 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 
 /**
- * Keeps the process (and with it Dart's connection to a remote host) up while the pet is out and
- * DshService isn't running — someone who only uses remote hosts. With the local engine running,
- * DshService already does this and the pet rides on it. Not sticky: without the app's Dart side
- * there is nothing to show, so it isn't brought back after the process dies.
+ * Keeps the process (and with it Dart's connection to a remote host) up while the pet is out.
+ * Not sticky: without the app's Dart side there is nothing to show, so it isn't brought back
+ * after the process dies.
  */
 class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null

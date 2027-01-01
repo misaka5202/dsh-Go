@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction;
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
@@ -97,7 +98,7 @@ void main() {
         expect(find.text('ccchimneyyy'), findsOneWidget);
         expect(find.text('@cccch1mneyyyy'), findsOneWidget);
         expect(find.text('@ccch1mneyyy'), findsOneWidget);
-        expect(find.text('1.0.2 (42)'), findsOneWidget);
+        expect(find.text(AppInfo.displayVersion), findsOneWidget);
         expect(find.byKey(const ValueKey('settings-star')), findsOneWidget);
         expect(find.text(english ? 'Bilibili profile' : 'B站主页'), findsOneWidget);
         expect(find.text(english ? 'X profile' : 'X 主页'), findsOneWidget);

@@ -19,8 +19,6 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.pet.PetOverlay
-import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
-import io.github.ccch1mneyyy.dsh_app.runtime.DshService
 import io.github.ccch1mneyyy.dsh_app.theme.ThemeAccent
 
 /**
@@ -41,8 +39,7 @@ import io.github.ccch1mneyyy.dsh_app.theme.ThemeAccent
  * per [MIN_GAP_MS] (NotificationManager drops bursts); the post is refreshed while it lasts and
  * times out otherwise, so a process that died doesn't leave 「工作中」 behind.
  *
- * Content: [LiveContent]. The agent's part comes from Dart ([update]); phone control's is read
- * here ([PhoneControl.liveTask]) whenever it changes ([refresh]).
+ * Content: [LiveContent]. The agent's part comes from Dart ([update]).
  */
 object LiveActivity {
     const val CHANNEL = "dsh-live"
@@ -70,8 +67,6 @@ object LiveActivity {
     /** Unknown at start: a post of an earlier process may still be up. */
     private var posted = true
     private var postedAt = 0L
-    private var phoneTask = 0L
-    private var phoneSince = 0L
     private var portraitKey: String? = null
     private var portrait: Bitmap? = null
 
@@ -82,8 +77,8 @@ object LiveActivity {
     }
 
     /**
-     * Dart's part: whether the live activity is on ([enabled], kept for phone control while no
-     * engine runs), the pet pack the pictures come from, and what the agent is doing (null: nothing).
+     * Dart's part: whether the live activity is on ([enabled]), the pet pack the pictures come
+     * from, and what the agent is doing (null: nothing).
      */
     fun update(context: Context, enabled: Boolean, packId: String?, agent: LiveContent?) {
         val ctx = attach(context)
@@ -155,7 +150,7 @@ object LiveActivity {
     private fun apply() {
         val ctx = app ?: return
         val content = if (enabled(ctx) && (canPromote(ctx) || XiaomiFocus.allowed(ctx))) {
-            LiveContent.pick(phoneContent(ctx), agent)
+            LiveContent.pick(agent)
         } else {
             null
         }
@@ -173,26 +168,6 @@ object LiveActivity {
         postedAt = SystemClock.elapsedRealtime()
         handler.removeCallbacks(repost)
         if (!content.ending) handler.postDelayed(repost, REFRESH_MS)
-    }
-
-    private fun phoneContent(ctx: Context): LiveContent? {
-        val task = PhoneControl.peek()?.liveTask() ?: return null
-        if (task.id != phoneTask) {
-            phoneTask = task.id
-            phoneSince = System.currentTimeMillis()
-        }
-        val title = AppStrings.get(ctx, R.string.phone_running)
-        return LiveContent(
-            kind = LiveContent.Kind.PHONE,
-            title = title,
-            text = task.line ?: task.app.orEmpty(),
-            chip = AppStrings.get(ctx, if (task.paused) R.string.live_chip_paused else R.string.live_chip_phone),
-            publicText = title,
-            sinceMs = phoneSince,
-            packId = packId,
-            mood = "working",
-            phoneTaskId = task.id,
-        )
     }
 
     private fun post(ctx: Context, c: LiveContent) {
@@ -231,13 +206,6 @@ object LiveActivity {
             builder.setProgress(0, 0, true)
         } else {
             builder.setStyle(Notification.BigTextStyle().bigText(c.text))
-        }
-        if (c.kind == LiveContent.Kind.PHONE && c.phoneTaskId != null) {
-            val stop = PendingIntent.getService(
-                ctx, ID, DshService.phoneStopIntent(ctx, c.phoneTaskId),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            builder.addAction(Notification.Action.Builder(null, AppStrings.get(ctx, R.string.service_stop_phone), stop).build())
         }
         val icon = picture?.let(Icon::createWithBitmap) ?: Icon.createWithResource(ctx, R.mipmap.ic_launcher)
         XiaomiFocus.apply(ctx, builder, c, icon)

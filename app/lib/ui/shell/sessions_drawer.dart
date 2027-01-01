@@ -22,13 +22,13 @@ import '../../state/workspaces_state.dart';
 import '../bots/bots_page.dart' show BotsPage, UnreadBadge;
 import '../chat/media/media_format.dart' show chatTitleShown;
 import '../common/app_sheet.dart';
+import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/pressable.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
 import '../remote/remote_screen.dart';
-import '../modes/mode_switch.dart';
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/network_details_sheet.dart' show showRemoteNetworkDetails;
@@ -159,16 +159,14 @@ class SessionsDrawer extends ConsumerWidget {
                           child: FittedBox(fit: BoxFit.scaleDown, child: BrandLockup(height: 19)),
                         ),
                       ),
-                      // 模式 and 网页模式, quietly: the one solid element stays 新对话.
-                      const ModeKey(),
-                      const SizedBox(width: 8),
+                      // 网页模式, quietly: the one solid element stays 新对话.
                       const WebModeKey(tier: GlassTier.pill),
                       const SizedBox(width: 8),
                       // When even the lockup's room is not enough, 新对话
                       // keeps its glyph and lets its words go.
                       NewChatButton(
                         onTap: newChat,
-                        compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8 + 36 + 8),
+                        compact: NewChatButton.widthOf(context) > box.maxWidth - (36 + 8),
                       ),
                     ],
                   ),
@@ -574,6 +572,11 @@ class _SessionList extends ConsumerWidget {
                       onTap: () => Navigator.pop(sheet, 'share'),
                     ),
                     ListTile(
+                      leading: const Icon(AppIcons.copy),
+                      title: Text(context.l10n.shellCopySessionId),
+                      onTap: () => Navigator.pop(sheet, 'copyId'),
+                    ),
+                    ListTile(
                       leading: const Icon(AppIcons.multiSelect),
                       title: Text(context.l10n.shellMultiSelect),
                       onTap: () => Navigator.pop(sheet, 'select'),
@@ -614,6 +617,9 @@ class _SessionList extends ConsumerWidget {
         }
       case 'share':
         await shareConversation(context, s.sessionId);
+      case 'copyId':
+        await Clipboard.setData(ClipboardData(text: s.sessionId));
+        messenger?.showBriefNotice(appL10n.commonCopied);
       case 'folder':
         await moveToFolderFlow(context, ref, [s.sessionId]);
       case 'select':

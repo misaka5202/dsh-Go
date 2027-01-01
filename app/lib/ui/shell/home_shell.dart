@@ -26,7 +26,6 @@ import '../notify/chat_alert_host.dart';
 import '../notify/voice_model_host.dart';
 import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
-import '../phone/phone_stop_watcher.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
 import '../remote/remote_screen.dart';
 import '../session/session_detail_page.dart';
@@ -301,8 +300,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final chat = widget.chatBuilder?.call(_onMenu) ?? ChatScreen(onOpenDrawer: _onMenu, backdrop: false);
     // The floating pet outside the app hears every pet state.
     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
-    return PhoneStopWatcher(
-        child: PopScope(
+    return PopScope(
           canPop: !_open && !_quickPanelOpen && !(selecting && sidebar),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
@@ -431,8 +429,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
               ),
             ),
           ),
-        ),
-      );
+    );
   }
 }
 

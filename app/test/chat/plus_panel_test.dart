@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../phone/support.dart';
 import 'support/harness.dart';
 
 class _NoRiskStore implements RiskNoticeStore {
@@ -224,30 +223,6 @@ void main() {
     });
   });
 
-  group('手机操控', () {
-    testWidgets('hidden while phone control is off', (tester) async {
-      FakePhoneNative(status: phoneStatus(enabled: false)).install();
-      await _openPanel(tester);
-      expect(find.text('确认方式'), findsNothing);
-    });
-
-    testWidgets('确认方式 picks a mode through setPolicies', (tester) async {
-      final native = FakePhoneNative(status: phoneStatus(enabled: true))..install();
-      await _openPanel(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('确认方式'), findsOneWidget);
-      expect(find.text('每次都询问'), findsOneWidget);
-      // The two cards line up with each other.
-      expect(_card(tester, index: 1).left, _card(tester).left);
-      expect(_card(tester, index: 1).right, _card(tester).right);
-      await tester.tap(find.text('确认方式'));
-      await pumpFrames(tester);
-      await tester.tap(find.text('本任务免确认'));
-      await pumpFrames(tester);
-      final call = native.callsOf('setPolicies').single;
-      expect((call.arguments as Map)['confirmMode'], 'task');
-    });
-  });
 
   group('permission pill', () {
     Future<ChatHarness> pumpChat(WidgetTester tester, SessionModes modes, {double scale = 1}) async {
@@ -332,15 +307,13 @@ void goldens() {
   group('goldens', () {
     for (final brightness in Brightness.values) {
       final suffix = brightness.name;
-      testWidgets('panel with 生成, 本对话 and 手机操控 ($suffix)', (tester) async {
-        FakePhoneNative(status: phoneStatus(enabled: true)).install();
+      testWidgets('panel with 生成 and 本对话 ($suffix)', (tester) async {
         await _openPanel(tester, generate: true, brightness: brightness);
         await tester.pumpAndSettle();
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/plus_panel_$suffix.png'));
       });
 
       testWidgets('panel at 320 ×1.3 ($suffix)', (tester) async {
-        FakePhoneNative(status: phoneStatus(enabled: false)).install();
         await _openPanel(tester, generate: true, width: 320, scale: 1.3, brightness: brightness);
         await tester.pumpAndSettle();
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/plus_panel_320_$suffix.png'));

@@ -12,8 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
-import '../phone/phone_channel.dart';
-import '../state/phone_state.dart' show phoneChannelProvider;
 import 'usage_ledger.dart';
 import 'usage_net.dart';
 
@@ -55,11 +53,6 @@ final usageResumesProvider = Provider<VoidCallback Function(VoidCallback onResum
   (ref) =>
       (onResume) => AppLifecycleListener(onResume: onResume).dispose,
 );
-
-/// A phone control task began between [before] and [now]: a new number, or
-/// active again.
-bool phoneTaskStarted(PhoneTaskStatus before, PhoneTaskStatus now) =>
-    now.active && (!before.active || (now.id != null && now.id != before.id));
 
 class UsageStatsController extends Notifier<UsageStatsState> {
   static const enabledKey = 'usage_stats_enabled';
@@ -126,30 +119,11 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   }
 
   /// Release builds: today counts when the app comes to the front, and the
-  /// days before go out; phone control tasks are noted as they happen.
+  /// days before go out.
   void _watch() {
     ref.onDispose(ref.read(usageResumesProvider)(() => unawaited(foreground())));
     // A cold start comes up in front.
     unawaited(foreground());
-    final channel = ref.read(phoneChannelProvider);
-    StreamSubscription<PhoneStatus>? sub;
-    var disposed = false;
-    ref.onDispose(() {
-      disposed = true;
-      unawaited(sub?.cancel());
-    });
-    unawaited(() async {
-      try {
-        final first = await channel.status();
-        // Listening with no native side reports an error: only once it answered.
-        if (disposed || !first.ready) return;
-        var last = first.task;
-        sub = channel.statusChanges.listen((s) {
-          if (phoneTaskStarted(last, s.task)) count(UsageCount.phone);
-          last = s.task;
-        }, onError: (_) {});
-      } catch (_) {}
-    }());
   }
 
   /// One more [c] today.

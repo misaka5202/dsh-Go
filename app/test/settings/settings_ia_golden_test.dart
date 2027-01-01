@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine_settings/support.dart' as engine;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import '../support/hosts.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
 
 List<Override> _local({bool autoApprove = false}) => [

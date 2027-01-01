@@ -49,10 +49,6 @@ import android.widget.Toast
 import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
-import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
-import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
-import io.github.ccch1mneyyy.dsh_app.runtime.DshService
-import io.github.ccch1mneyyy.dsh_app.runtime.RuntimeController
 import io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity
 import io.github.ccch1mneyyy.dsh_app.voice.WavRecorder
 import java.util.Calendar
@@ -134,7 +130,6 @@ internal object PetOverlay {
     private var lastAdd: AddResult? = null
     private var failedAt = 0L
     private var lastCanDraw: Boolean? = null
-    private val accessibilityRetry = AccessibilityOverlayRetry()
 
     // ---- pack ----
     private var loaded: PetSprites.Loaded? = null
@@ -214,7 +209,6 @@ internal object PetOverlay {
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(screen, filter, Context.RECEIVER_NOT_EXPORTED) else app.registerReceiver(screen, filter)
         lastConfig = Configuration(app.resources.configuration)
         app.registerComponentCallbacks(config)
-        RuntimeController.get(app).addSink { event -> if (event["type"] == "status") main.postDelayed(evaluateRunnable, 300) }
         if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) PetOverlayProbe.register(app)
         machine.onForeground(started > 0, now())
     }
@@ -335,20 +329,19 @@ internal object PetOverlay {
     /** Status after a real check: adds (and removes) an invisible window unless the pet's own proves it. */
     fun permissionStatus(): Map<String, Any?> {
         refreshCanDraw()
-        if (!a11yConnected() && !(host == OverlayHost.APPLICATION && petView?.isAttachedToWindow == true)) probe()
+        if (!(host == OverlayHost.APPLICATION && petView?.isAttachedToWindow == true)) probe()
         evaluate()
         return status()
     }
 
     fun status(): Map<String, Any?> {
         val canDraw = canDraw()
-        val a11y = a11yConnected()
         return mapOf(
             "enabled" to machine.enabled,
             "alwaysShow" to machine.alwaysShow,
-            "permission" to OverlayAccess.permission(a11y, canDraw, lastAdd).wire,
+            "permission" to OverlayAccess.permission(false, canDraw, lastAdd).wire,
             "canDraw" to canDraw,
-            "accessibility" to a11y,
+            "accessibility" to false,
             "snoozed" to machine.snoozed(now()),
             "showing" to (petView?.isAttachedToWindow == true && !capture.inFlight),
             "sdk" to Build.VERSION.SDK_INT,
@@ -397,8 +390,6 @@ internal object PetOverlay {
         refreshCanDraw()
         machine.canHost = overlayHost() != OverlayHost.NONE
         machine.hasPet = loaded != null && loadedKey == packKey(machine.last)
-        machine.phoneTask = PhoneControl.peek()?.foregroundLine() != null
-        machine.dshService = DshService.isRunning
         machine.interactive = interactive()
         machine.holding = askView != null || menuView != null || answerState.bubbleId != null || returnAsk
         val t = now()
@@ -442,12 +433,10 @@ internal object PetOverlay {
         }
         speaksForResults = ResultSilence.petSpeaks(d.visibility, petView?.isAttachedToWindow == true, systemShown, machine.last?.quiet == true)
         PetOverlayService.ensure(app, d.ownService)
-        // Polled only while out (or held back by a phone task): the accessibility service, a phone
-        // task and DshService change without telling us.
-        val poll = d.visibility == Visibility.SHOWN || (machine.phoneTask && machine.enabled && !machine.appForeground)
+        // Polled only while out: the screen state changes without telling us.
+        val poll = d.visibility == Visibility.SHOWN
         val wake = listOfNotNull(
             d.wakeAt?.let { it - t }, if (poll) POLL_MS else null,
-            accessibilityRetry.remaining(PhoneA11yService.instance, t),
         ).minOrNull()
         if (wake != null) main.postDelayed(evaluateRunnable, wake.coerceAtLeast(50))
         publishStatus()
@@ -576,11 +565,9 @@ internal object PetOverlay {
 
     // ---- permission -----------------------------------------------------------------------------
 
-    private fun a11yConnected() = PhoneA11yService.instance != null
-
     private fun overlayHost(): OverlayHost = OverlayAccess.host(
-        a11yConnected(), lastAdd,
-        a11yFailed = accessibilityRetry.remaining(PhoneA11yService.instance, now()) != null,
+        false, lastAdd,
+        a11yFailed = false,
         canDraw = canDraw(),
     )
 
@@ -840,9 +827,8 @@ internal object PetOverlay {
     private fun attachPet(): Boolean {
         val want = overlayHost()
         if (want == OverlayHost.NONE) return false
-        val service = PhoneA11yService.instance
         return try {
-            val ctx = if (want == OverlayHost.ACCESSIBILITY) service?.overlayWindowContext() ?: return false else appWindowContext()
+            val ctx = appWindowContext()
             val current = petView
             if (current != null && host == want && windows.isHost(ctx) && alive(petTicket)) return true
             removeWindows()
@@ -883,9 +869,6 @@ internal object PetOverlay {
             if (want == OverlayHost.APPLICATION) {
                 lastAdd = AddResult.FAILED
                 failedAt = now()
-            } else if (service != null) {
-                accessibilityRetry.failed(service, now())
-                service.invalidateOverlayWindowContext()
             }
             host = OverlayHost.NONE
             false
@@ -1627,9 +1610,7 @@ internal object PetOverlay {
         publishStatus()
         PetScreenshot.capture(app) { result ->
             val accepted = capture.finish(request) && alive(ticket) && interactive() && machine.enabled &&
-                started == 0 && !machine.appForeground && !machine.snoozed(now()) &&
-                // A phone task that began meanwhile keeps the screen; DSH Go doesn't jump in front of it.
-                PhoneControl.peek()?.foregroundLine() == null
+                started == 0 && !machine.appForeground && !machine.snoozed(now())
             val path = result.path
             if (accepted && path != null) {
                 openIntent(EntryActivity.screenshot(app, path), null)
@@ -1916,7 +1897,7 @@ internal object PetOverlay {
         val am = app.getSystemService(AudioManager::class.java) ?: return
         val mine = am.activeRecordingConfigurations.filter { it.clientAudioSessionId == r.sessionId }
         val silenced = mine.any { it.isClientSilenced }
-        Log.i(TAG, "pet mic: configs=${mine.size} silenced=$silenced dshService=${DshService.isRunning} petService=${PetOverlayService.running}")
+        Log.i(TAG, "pet mic: configs=${mine.size} silenced=$silenced petService=${PetOverlayService.running}")
         if (!silenced) return
         foregroundVoice(view)
     }

@@ -17,7 +17,7 @@ import 'pet_state.dart';
 
 /// What the overlay may use to draw over other apps.
 enum PetOverlayPermission {
-  /// The phone-control accessibility service is on: its overlay needs nothing else.
+  /// An accessibility service is on: the overlay needs nothing else.
   accessibility,
 
   /// 「显示在其他应用上层」 works.

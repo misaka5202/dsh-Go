@@ -10412,24 +10412,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get modeSheetTitle => 'Mode';
-
-  @override
-  String get modeKeyTooltip => 'Switch mode';
-
-  @override
-  String get modeWork => 'Work';
-
-  @override
-  String get modeWorkSubtitle => 'Get things done with DSH';
-
-  @override
-  String get modeCompanionShort => 'Companion';
-
-  @override
-  String get modeStartup => 'Open on launch';
-
-  @override
   String get nearbyThisChat => 'This chat';
 
   @override
@@ -17713,6 +17695,9 @@ class L10nEn extends L10n {
 
   @override
   String get shellMultiSelect => 'Select';
+
+  @override
+  String get shellCopySessionId => 'Copy session ID';
 
   @override
   String get shellFolderNameExists => 'A folder with this name already exists';

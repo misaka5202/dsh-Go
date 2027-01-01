@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/live_activity_state.dart';
 import '../../state/notify_state.dart';
-import '../phone/phone_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -111,8 +110,8 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
       text = appL10n.pluginsBackgroundNoDoneAlerts;
       channel = 'done';
     }
-    return PhoneNote(
-      tone: NoteTone.warn,
+    return _Note(
+      tone: _NoteTone.warn,
       icon: AppIcons.notificationsOff,
       title: title,
       text: text,
@@ -132,8 +131,8 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
   }
 
   /// The live activity is on here but the system holds it back: the way to its switch.
-  Widget _liveNote() => PhoneNote(
-    tone: NoteTone.warn,
+  Widget _liveNote() => _Note(
+    tone: _NoteTone.warn,
     icon: AppIcons.notificationsOff,
     title: appL10n.liveBlockedTitle,
     text: appL10n.liveBlockedText,
@@ -241,6 +240,78 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           ],
         ),
       ],
+    );
+  }
+}
+
+enum _NoteTone { info, warn, danger }
+
+/// A tinted callout: why something can't work, or what to know first.
+class _Note extends StatelessWidget {
+  const _Note({
+    required this.text,
+    this.title,
+    this.tone = _NoteTone.info,
+    this.icon,
+    this.action,
+    this.margin = const EdgeInsets.fromLTRB(16, 6, 16, 6),
+  });
+
+  final String? title;
+  final String text;
+  final _NoteTone tone;
+  final IconData? icon;
+
+  /// Optional button under the text.
+  final Widget? action;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = DshColors.of(context);
+    final (bg, fg, glyph) = switch (tone) {
+      _NoteTone.info => (colors.infoContainer, colors.onInfoContainer, AppIcons.info),
+      _NoteTone.warn => (colors.warningContainer, colors.onWarningContainer, AppIcons.warning),
+      _NoteTone.danger => (colors.dangerContainer, colors.onDangerContainer, AppIcons.blocked),
+    };
+    return Padding(
+      padding: margin,
+      child: Semantics(
+        container: true,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: bg,
+            shape: const RoundedSuperellipseBorder(borderRadius: AppShape.radiusMd),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(icon ?? glyph, size: 20, color: fg),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (title case final title?) ...[
+                        Text(title, style: theme.textTheme.titleSmall?.copyWith(color: fg)),
+                        const SizedBox(height: 2),
+                      ],
+                      Text(text, style: theme.textTheme.bodySmall?.copyWith(color: fg, height: 1.5)),
+                      if (action case final action?) ...[const SizedBox(height: 6), action],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

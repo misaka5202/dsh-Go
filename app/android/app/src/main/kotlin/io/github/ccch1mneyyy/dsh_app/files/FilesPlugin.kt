@@ -92,7 +92,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "resolveGuest" -> background(result) {
-                GuestFiles.resolve(context, call.argument<String>("path") ?: "")?.absolutePath
+                resolvePath(call.argument<String>("path") ?: "")?.absolutePath
             }
             "listOutputs" -> background(result) { listOutputs(call.argument<Int>("depth") ?: 3) }
             "open" -> open(call, result)
@@ -108,6 +108,20 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     // ---------------------------------------------------------------------------------------------
     // Open
+
+    /**
+     * The host file behind an artifact path: shared storage (`/sdcard`, `/storage/...`) through its
+     * real root, any other absolute path as the app itself sees it.
+     */
+    private fun resolvePath(path: String): File? {
+        if (!path.startsWith("/")) return null
+        val guest = PhoneStorage.GUEST_PATH
+        val file = when {
+            path == guest || path.startsWith("$guest/") -> File(PhoneStorage.hostRoot() + path.removePrefix(guest))
+            else -> File(path)
+        }
+        return file.takeIf { it.isFile && it.canRead() }
+    }
 
     private fun open(call: MethodCall, result: MethodChannel.Result) {
         val file = File(call.argument<String>("path") ?: "")
@@ -338,8 +352,8 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     companion object {
         const val CHANNEL = "dsh/files"
-        /** `Download/DSH-Go`: saved files, and the local engine's output folder (GuestSetup). No
-         *  space: the agent types this path into shell commands. */
+        /** `Download/DSH-Go`: saved files. No space: the agent types this path into shell
+         *  commands. */
         private const val SUBDIR = "DSH-Go"
         /** The folder before the app was called DSH Go; nothing is written there any more. */
         private const val LEGACY_SUBDIR = "DSH"

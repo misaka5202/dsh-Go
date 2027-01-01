@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../account/support.dart' show FixedAccount;
-import '../phone/support.dart' show FixedActiveHost, FixedHosts;
+import '../support/hosts.dart' show FixedActiveHost, FixedHosts;
 import '../shell/golden_harness.dart';
 
 const _lab = HostRef.ssh('lab');

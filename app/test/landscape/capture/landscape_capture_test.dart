@@ -22,7 +22,6 @@ import 'package:dsh_app/ui/features/all_features_page.dart';
 import 'package:dsh_app/ui/files/files_page.dart';
 import 'package:dsh_app/ui/onboarding/api_key_page.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
-import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/terminal/terminal_page.dart';
@@ -41,8 +40,6 @@ import '../../chat/support/harness.dart' hide fakeConnection;
 import '../../chat/support/sample_chat.dart';
 import '../../cordis/support.dart';
 import '../../files/support/files_harness.dart';
-import '../../phone/harness.dart';
-import '../../phone/support.dart' show FakePhoneNative;
 import '../../shell/adaptive/support.dart';
 import '../../shell/golden_harness.dart';
 import '../../search/support.dart';
@@ -196,14 +193,6 @@ void main() {
     (_) => filesApp(const WorkspaceFilesPage(sessionId: 's1', now: _now), sampleWorkspace()),
     frames: 12,
   );
-  capture('phone_control', (_) {
-    FakePhoneNative().install();
-    return goldenApp(
-      home: const PhoneControlScreen(),
-      brightness: Brightness.light,
-      overrides: phoneOverrides(),
-    );
-  }, before: (tester, _) => settlePhone(tester));
   capture(
     'terminal',
     (_) => goldenApp(

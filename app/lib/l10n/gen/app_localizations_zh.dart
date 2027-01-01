@@ -9886,24 +9886,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get modeSheetTitle => '模式';
-
-  @override
-  String get modeKeyTooltip => '切换模式';
-
-  @override
-  String get modeWork => '工作';
-
-  @override
-  String get modeWorkSubtitle => '和 DSH 一起干活';
-
-  @override
-  String get modeCompanionShort => '伙伴';
-
-  @override
-  String get modeStartup => '启动时进入';
-
-  @override
   String get nearbyThisChat => '本对话';
 
   @override
@@ -16786,6 +16768,9 @@ class L10nZh extends L10n {
 
   @override
   String get shellMultiSelect => '多选';
+
+  @override
+  String get shellCopySessionId => '复制会话 ID';
 
   @override
   String get shellFolderNameExists => '已有同名文件夹';
