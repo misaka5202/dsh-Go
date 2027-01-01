@@ -268,10 +268,6 @@ class DshClient {
   /// No write, stream or discovery request is redirected to a worker.
   final bool backgroundLists;
 
-  /// Concurrent [listSessions] callers share one in-flight read, so a burst of
-  /// independent watchers does not refetch and decode the same list 5 times.
-  Future<List<SessionSummary>>? _listSessionsInFlight;
-
   /// Internal dispatch shared by extension APIs. A null future means use the
   /// original carrier; a future containing null is a valid absent DTO.
   Future<Object?>? tryBackgroundListRead(BackgroundListKind kind, {List<String> credentialRefs = const []}) {
@@ -329,27 +325,11 @@ class DshClient {
 
   /// `session/list`: every stored session, newest first, *including archived
   /// and subagent sessions*. Filter archived ones with [watchWorkspaces].
-  Future<List<SessionSummary>> listSessions() {
-    if (_listSessionsInFlight case final inFlight?) return inFlight;
-    final future = _readSessions();
-    _listSessionsInFlight = future;
-    return future.whenComplete(() {
-      if (identical(_listSessionsInFlight, future)) _listSessionsInFlight = null;
-    });
-  }
+  Future<List<SessionSummary>> listSessions() => _readSessions();
 
   Future<List<SessionSummary>> _readSessions() async {
     final read = tryBackgroundListRead(BackgroundListKind.sessions);
-    if (read != null) {
-      try {
-        return (await read) as List<SessionSummary>;
-      } on Object {
-        // The worker isolate can fail on its own (transport, cleartext policy,
-        // timeout) while the main isolate reaches the Host fine. A failed
-        // worker used to take the whole drawer down with it, so fall through
-        // to the ordinary RPC instead of surfacing the error.
-      }
-    }
+    if (read != null) return (await read) as List<SessionSummary>;
     final value = asMapOrEmpty(await rpc.call('session/list', {'_request': <String, Object?>{}}));
     return asListOrEmpty(value['items']).map(SessionSummary.fromJson).toList(growable: false);
   }
@@ -764,15 +744,7 @@ class DshClient {
   Future<ModelCatalog> listModels() async {
     Future<ModelCatalog> read(BackgroundListKind kind) async {
       final background = tryBackgroundListRead(kind);
-      if (background != null) {
-        try {
-          return (await background) as ModelCatalog;
-        } on DshHttpException catch (error) {
-          if (error.statusCode != 404) rethrow;
-        } on Object {
-          // Worker isolate failed; fall through to the direct RPC.
-        }
-      }
+      if (background != null) return (await background) as ModelCatalog;
       return ModelCatalog.fromJson(await rpc.call(kind.endpoint));
     }
 

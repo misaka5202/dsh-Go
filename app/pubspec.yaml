@@ -123,6 +123,8 @@ flutter:
           weight: 700
 
   assets:
+    # Full upstream WebRTC Android release notices, shown by LicenseRegistry.
+    - assets/licenses/webrtc-150.7871.04.md
     # Unicode 15.0 tables used by pet archive filename normalization.
     - assets/licenses/unicode-15.0.txt
     - assets/licenses/jquery-3.7.1-LICENSE.txt
