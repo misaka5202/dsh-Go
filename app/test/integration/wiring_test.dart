@@ -271,7 +271,8 @@ void main() {
       // The label sits in the middle of its thumb, with room on both sides.
       final label = tester.getRect(find.descendant(of: tabs, matching: find.text('子代理')));
       expect(label.left - thumb.left, moreOrLessEquals(thumb.right - label.right, epsilon: 0.5));
-      expect(label.left - thumb.left, greaterThanOrEqualTo(6));
+      // Seven base tabs leave about 4.7px of inset on each side.
+      expect(label.left - thumb.left, greaterThanOrEqualTo(4));
     });
   });
 

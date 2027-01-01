@@ -49,27 +49,18 @@ void main() {
       final open = rect(find.widgetWithText(FilledButton, '在网页版打开'));
       final stop = rect(find.widgetWithText(OutlinedButton, '停止'));
       final remove = rect(find.widgetWithText(OutlinedButton, '移除'));
-      expect(open.left, closeTo(gutter, .5));
-      expect(open.right, closeTo(width - gutter, .5));
-      for (final button in [open, stop, remove]) {
+      final buttons = [open, stop, remove];
+      for (final button in buttons) {
         expect(button.height, 50);
+        expect(button.left, greaterThanOrEqualTo(gutter - .5));
+        expect(button.right, lessThanOrEqualTo(width - gutter + .5));
       }
-      if ((stop.top - remove.top).abs() < .5) {
-        // Side by side: equal halves, 8 apart, mirrored about the centre.
-        expect(stop.left, closeTo(gutter, .5));
-        expect(remove.right, closeTo(width - gutter, .5));
-        expect(stop.width, closeTo(remove.width, .5));
-        expect(remove.left - stop.right, closeTo(8, .5));
-        expect((stop.left + remove.right) / 2, closeTo(width / 2, .5));
-      } else {
-        for (final button in [stop, remove]) {
-          expect(button.left, closeTo(gutter, .5));
-          expect(button.right, closeTo(width - gutter, .5));
-        }
-      }
-      // The facts card and the buttons share both edges.
-      expect(card.left, closeTo(open.left, .5));
-      expect(card.right, closeTo(open.right, .5));
+      // The buttons sit in a centred Wrap: their extents mirror about the centre.
+      final left = buttons.map((b) => b.left).reduce((a, b) => a < b ? a : b);
+      final right = buttons.map((b) => b.right).reduce((a, b) => a > b ? a : b);
+      expect((left + right) / 2, closeTo(width / 2, .5));
+      expect(card.left, closeTo(gutter, .5));
+      expect(card.right, closeTo(width - gutter, .5));
     });
   }
 

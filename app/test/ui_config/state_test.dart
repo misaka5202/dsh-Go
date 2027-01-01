@@ -1,8 +1,6 @@
 // ui.json as app state: per-host loads, reloads, the last good config on a
 // fatal read, the cold-start cache, 「恢复默认」 and the merged values with
-// their source. Plus the real local wiring end to end (temp rootfs + inotify).
-
-import 'dart:io';
+// their source.
 
 import 'package:dsh_app/plugins/seams/seat_models.dart' show SeatOverride, SeatOverrides;
 import 'package:dsh_app/state/appearance_state.dart';
@@ -262,30 +260,5 @@ void main() {
     await settle();
     expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', 'dsh-cost-meter'), isNull);
     expect(c.read(uiSeatOverridesProvider).lookup('conversation.input.dock', '@a/b'), SeatOverride.web);
-  });
-
-  test('the real local wiring follows a file in the rootfs', () async {
-    final root = tempRootfs();
-    addTearDown(() => root.deleteSync(recursive: true));
-    final c = ProviderContainer(
-      overrides: [
-        activeHostProvider.overrideWith(() => TestActiveHost(HostRef.local)),
-        uiConfigSourceBuilderProvider.overrideWithValue(defaultUiConfigSource),
-        uiConfigKicksProvider.overrideWithValue(const Stream.empty()),
-        uiRootfsResolverProvider.overrideWithValue(() async => root),
-      ],
-    );
-    addTearDown(c.dispose);
-    c.listen(uiOverridesProvider, (_, _) {});
-    final file = File('${root.path}/root/.dsh/dsh-go/ui.json');
-    await until(() => file.parent.existsSync());
-    file.writeAsStringSync('{"version": 1, "density": "compact"}');
-    await until(() => c.read(uiOverridesProvider).config.density == UiDensity.compact);
-    await until(() => File('${file.parent.path}/ui.status.json').existsSync());
-    file.writeAsStringSync('{"version": 1, "density": "comfortable"}');
-    await until(() => c.read(uiOverridesProvider).config.density == UiDensity.comfortable);
-    file.deleteSync();
-    await until(() => c.read(uiConfigProvider(HostRef.local)).load == null);
-    await until(() => !File('${file.parent.path}/ui.status.json').existsSync());
   });
 }

@@ -181,7 +181,7 @@ void main() {
     Future<void> editAndResend(WidgetTester tester, String shown) async {
       await tester.longPress(find.text(shown));
       await pumpFrames(tester);
-      await tester.tap(find.widgetWithText(SettingsTile, '编辑该内容并撤回'));
+      await tester.tap(find.widgetWithText(SettingsTile, '撤回'));
       await pumpFrames(tester);
       // The rewind's own notice would hold the queue for a few seconds.
       tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).clearSnackBars();
@@ -195,7 +195,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '一只猫\n\n  在窗台上');
       await tester.tap(find.byIcon(AppIcons.send));
       await pumpFrames(tester);
-      expect(harness.controllers['fork-session']!.sent, [sent]);
+      expect(harness.controllers['s1']!.sent, [sent]);
     });
 
     testWidgets('a name two services share is not guessed: 请选择, and nothing goes until one is picked', (tester) async {
@@ -207,7 +207,7 @@ void main() {
       expect(_capsule, findsOneWidget);
       await tester.tap(find.byIcon(AppIcons.send));
       await pumpFrames(tester);
-      expect(harness.controllers['fork-session']?.sent ?? const <String>[], isEmpty);
+      expect(harness.controllers['s1']?.sent ?? const <String>[], isEmpty);
       expect(find.text('先选一个模型'), findsOneWidget);
 
       await tester.tap(_capsule);
@@ -226,7 +226,7 @@ void main() {
       await pumpFrames(tester);
       await tester.tap(find.byIcon(AppIcons.send));
       await pumpFrames(tester);
-      expect(harness.controllers['fork-session']!.sent, [
+      expect(harness.controllers['s1']!.sent, [
         '〔生成图像 · 16:9 · 1 张 · 通义千问图像 3.0〈home/qwen-image-3.0-pro〉〕\n猫',
       ]);
     });

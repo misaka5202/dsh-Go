@@ -121,12 +121,8 @@ void main() {
             }
             expect(carrier.argsOf('commands/execute'), isEmpty);
           } else {
-            final permissions = carrier.argsOf('commands/execute');
-            expect(permissions, hasLength(leave ? 0 : 1), reason: 'retired page must not start a permission mutation');
-            if (!leave) {
-              expect(permissions.single['agentId'], 'created-a');
-              expect(permissions.single['line'], '/permission danger-full-access');
-            }
+            expect(carrier.argsOf('commands/execute'), isEmpty,
+                reason: 'the SSH-only fork keeps the default preset without a permission mutation');
           }
           // Retain 938's external select/prompt ownership, not merely the new boundary.
           expect(carrier.argsOf('agentPresets/select'), hasLength(leave ? 0 : 1));
