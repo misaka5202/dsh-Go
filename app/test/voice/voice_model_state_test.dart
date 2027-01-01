@@ -248,6 +248,10 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         voiceModelPlatformProvider.overrideWithValue(platform),
+        activeConnectionProvider.overrideWith((ref) {
+          final current = (client ?? () => connected ? engine.client : null)();
+          return AsyncData(current == null ? null : HostConnection(client: current, isLocal: true));
+        }),
       ],
     );
     addTearDown(c.dispose);

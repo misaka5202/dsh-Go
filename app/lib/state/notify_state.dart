@@ -274,7 +274,10 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       _trackers.clear();
     });
     ref.listen(activeConnectionProvider, (_, next) {
-      _attach(HostRef.local, next.value);
+      final conn = next.value;
+      // Only a local connection belongs to 本机; a remote connection is
+      // attached under its own host below.
+      _attach(HostRef.local, conn?.isLocal == true ? conn : null);
     }, fireImmediately: true);
     ref.listen(activeConnectionProvider, (_, next) {
       final conn = next.value;

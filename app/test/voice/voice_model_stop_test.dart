@@ -12,10 +12,12 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/voice_model_state.dart';
 import 'package:dsh_app/voice/voice_model_assets.dart';
 import 'package:dsh_app/voice/voice_model_download.dart';
+import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../chat/support/composer_fakes.dart';
 import 'voice_model_assets_test.dart' show rc2Lock;
 
 /// A download that writes a .part at once, then goes on writing (the final
@@ -159,9 +161,43 @@ void main() {
 
   /// [ready]: whether the engine says the model is ready (else unprepared).
   ProviderContainer container(VoiceModelPlatform platform, {bool Function()? ready}) {
-final c = ProviderContainer(
+    final client = DshClient.withCarrier(
+      FakeRpcCarrier({
+        'pluginManager/listBundles': (_) => [
+          {'name': voiceInputBundle, 'official': true, 'optional': true, 'enabled': enabled},
+        ],
+        'pluginManager/setBundleEnabled': (args) {
+          enabled = args['enabled'] == true;
+          return {
+            'stage': 'enable',
+            'target': voiceInputBundle,
+            'enabled': enabled,
+            'changed': true,
+            'application': 'applied',
+          };
+        },
+        'speech/catalog': (_) => {
+          'providers': [
+            {
+              'id': voiceModelProviderId,
+              'name': 'SenseVoiceSmall (INT8)',
+              'location': 'host-local',
+              'preparation': {'phase': enabled && (ready?.call() ?? false) ? 'ready' : 'unprepared'},
+            },
+          ],
+          'selection': {'providerId': voiceModelProviderId, 'language': 'auto'},
+          'maxAudioBytes': 4194304,
+          'maxDurationSeconds': 120,
+        },
+        'speech/cancelPreparation': (_) => null,
+      }),
+    );
+    final c = ProviderContainer(
       overrides: [
         voiceModelPlatformProvider.overrideWithValue(platform),
+        activeConnectionProvider.overrideWithValue(
+          AsyncData(HostConnection(client: client, isLocal: true)),
+        ),
       ],
     );
     addTearDown(c.dispose);

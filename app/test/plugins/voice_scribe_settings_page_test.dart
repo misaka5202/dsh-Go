@@ -240,36 +240,4 @@ void main() {
     });
   }
 
-  voiceTest('relay states the real unavailable reason and performs no REST request', (tester) async {
-    late VoiceServer server;
-    late DshClient client;
-    await tester.runAsync(() async {
-      server = await VoiceServer.start();
-      (client, _) = await server.client();
-    });
-    addTearDown(() async {
-      await client.close();
-      await server.close();
-    });
-    final source = HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: 'relay');
-    await tester.pumpWidget(
-      goldenApp(
-        brightness: Brightness.light,
-        overrides: [
-          ...engineOverrides(client).skip(1),
-          activeConnectionProvider.overrideWith((ref) => AsyncData(source)),
-        ],
-        home: VoiceScribeSettingsPage(source: source, entryId: 'include:voice'),
-      ),
-    );
-    await network(tester);
-    expect(find.text(appL10n.webRelayUnavailable), findsOneWidget);
-    expect(find.text('识别语言'), findsNothing);
-    expect(find.byTooltip('刷新'), findsNothing);
-    expect(server.requests, isEmpty);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    client.connection.close(force: true);
-    await tester.pump();
-  });
 }

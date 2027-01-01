@@ -146,6 +146,9 @@ class _Rig {
     container = ProviderContainer(
       overrides: [
         voiceModelPlatformProvider.overrideWithValue(platform),
+        activeConnectionProvider.overrideWithValue(
+          AsyncData(HostConnection(client: client, isLocal: true)),
+        ),
       ],
     );
     container.listen(voiceModelProvider, (_, _) {});
@@ -170,6 +173,10 @@ class _Rig {
     final rig = _Rig(await Directory.systemTemp.createTemp('voice-cancel-owner-'), await _Host.start(phase: phase));
     addTearDown(rig.close);
     rig.container.read(activeConnectionProvider);
+    // The connect refresh and this one must not overlap: the second one
+    // re-takes ownership of a preparation that is already settling, and a
+    // later foreground refresh is then skipped instead of reading cancelled.
+    await pumpEventQueue();
     await rig.controller.refresh();
     return rig;
   }

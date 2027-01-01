@@ -1040,6 +1040,8 @@ class _SessionWatch {
   final Random _random = Random();
   Completer<bool>? _wake;
   Timer? _reconcileTimer;
+  Completer<void>? _firstSnapshotGate;
+  Timer? _firstSnapshotTimer;
   SessionFollowEpoch? _epoch;
   MuxGeneration? _epochGeneration;
 
@@ -1071,6 +1073,8 @@ class _SessionWatch {
     _epoch?.retire();
     if (_wake case final wake? when !wake.isCompleted) wake.complete(false);
     _reconcileTimer?.cancel();
+    _firstSnapshotTimer?.cancel();
+    if (_firstSnapshotGate case final gate? when !gate.isCompleted) gate.complete();
     await _hostSub?.cancel();
     await _stateSub?.cancel();
     await _current?.cancel();
@@ -1213,7 +1217,7 @@ class _SessionWatch {
             final bool hasNext;
             try {
               final next = iterator.moveNext();
-              hasNext = opened ? await next : await next.timeout(_firstSnapshotTimeout);
+              hasNext = opened ? await next : await _awaitFirstSnapshot(next);
             } on TimeoutException {
               throw const _Resync('follow opened without snapshot');
             }
@@ -1300,6 +1304,27 @@ class _SessionWatch {
     await _hostSub?.cancel();
     await _stateSub?.cancel();
     if (!_controller.isClosed) await _controller.close();
+  }
+
+  /// Waits for the first snapshot frame; the timeout timer is cancelled when
+  /// the frame arrives or the watch stops.
+  Future<bool> _awaitFirstSnapshot(Future<bool> next) async {
+    final gate = _firstSnapshotGate = Completer<void>();
+    final timer = _firstSnapshotTimer = Timer(_firstSnapshotTimeout, () {
+      if (!gate.isCompleted) gate.complete();
+    });
+    try {
+      final result = await Future.any<Object?>([
+        next,
+        gate.future.then<Object?>((_) => null),
+      ]);
+      if (result == null) throw const _Resync('follow opened without snapshot');
+      return result as bool;
+    } finally {
+      timer.cancel();
+      if (identical(_firstSnapshotTimer, timer)) _firstSnapshotTimer = null;
+      if (identical(_firstSnapshotGate, gate)) _firstSnapshotGate = null;
+    }
   }
 
   Future<void> _onSnapshot(SessionSnapshotEvent snapshot) async {

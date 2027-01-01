@@ -21,6 +21,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         voiceBridgeProvider.overrideWithValue(bridge),
+        activeConnectionProvider.overrideWithValue(
+          AsyncData(HostConnection(client: client, isLocal: true)),
+        ),
       ],
     );
     addTearDown(container.dispose);

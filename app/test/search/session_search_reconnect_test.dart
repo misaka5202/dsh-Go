@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:dsh_app/remote/link_status.dart';
-import 'package:dsh_app/share_code/guest_fs.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/session_search.dart';
-import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -14,16 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../remote/support/ready_mux.dart';
 
-
-class _Settings extends SettingsController {
-  @override
-  AppSettings build() => const AppSettings(loaded: true);
-}
-
-class _Host extends ActiveHostController {
-  @override
-  HostRef build() => HostRef.local;
-}
 
 class _Mux extends ReadyMux {
   _Mux(this.gate);
@@ -58,6 +46,21 @@ class _Client extends DshClient {
 }
 
 const _remoteHost = HostRef.ssh('metadata-fixture');
+
+class _Hosts extends HostsController {
+  @override
+  HostsState build() => const HostsState(
+    loaded: true,
+    ssh: [
+      SshHostConfig(
+        id: 'metadata-fixture',
+        name: 'Metadata fixture',
+        host: 'example.invalid',
+        user: 'user',
+      ),
+    ],
+  );
+}
 
 class _RemoteHost extends ActiveHostController {
   @override
@@ -124,12 +127,13 @@ void main() {
   testWidgets('HTTP search remains available before this client mux is ready', (tester) async {
     final ready = Completer<MuxGeneration>();
     final client = _Client(readyGate: ready);
+    final link = _Link(client);
     final c = ProviderContainer(
       overrides: [
-        activeHostProvider.overrideWith(_Host.new),
-        settingsProvider.overrideWith(_Settings.new),
-        networkKicksProvider.overrideWithValue(const Stream.empty()),
-        guestFsProvider.overrideWith((ref) async => null),
+        activeHostProvider.overrideWith(_RemoteHost.new),
+        hostsProvider.overrideWith(_Hosts.new),
+        hostLinkProvider(_remoteHost).overrideWithValue(link),
+        hostNameProvider(_remoteHost).overrideWithValue('Metadata fixture'),
       ],
     );
     addTearDown(() async {
@@ -158,6 +162,7 @@ void main() {
     final link = _Link(client);
     overrides(String name) => [
       activeHostProvider.overrideWith(_RemoteHost.new),
+      hostsProvider.overrideWith(_Hosts.new),
       hostLinkProvider(_remoteHost).overrideWithValue(link),
       hostNameProvider(_remoteHost).overrideWithValue(name),
     ];
@@ -189,6 +194,7 @@ void main() {
     final link = _Link(client, openGate: opening);
     overrides(String name) => [
       activeHostProvider.overrideWith(_RemoteHost.new),
+      hostsProvider.overrideWith(_Hosts.new),
       hostLinkProvider(_remoteHost).overrideWithValue(link),
       hostNameProvider(_remoteHost).overrideWithValue(name),
     ];
@@ -224,6 +230,7 @@ void main() {
       HostLink selectedLink = withPrevious ? initialLink : retryLink;
       final overrides = [
         activeHostProvider.overrideWith(_RemoteHost.new),
+        hostsProvider.overrideWith(_Hosts.new),
         hostNameProvider(_remoteHost).overrideWithValue('retry fixture'),
         hostLinkProvider(_remoteHost).overrideWith((ref) {
           final link = selectedLink;

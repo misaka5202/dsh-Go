@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:dsh_app/platform/background_net.dart';
 import 'package:dsh_app/platform/battery_exemption.dart';
+import 'package:dsh_app/platform/platform_bridge.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/notify/background_net_host.dart';
@@ -22,9 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../shell/golden_harness.dart' as shell;
 import 'support.dart';
 
-
-
-
 LlmRetryEvent _retry(int seq, DateTime at, String code) => LlmRetryEvent(
   seq,
   at,
@@ -35,6 +33,27 @@ LlmRetryEvent _retry(int seq, DateTime at, String code) => LlmRetryEvent(
   delayMs: 1000,
   failure: LlmFailure(message: 'DeepSeek Messages transport failed', code: code),
 );
+
+/// Paints a chosen reason, as the real controller would when the app comes
+/// back to find the system cut the engine's network.
+class _Fixed extends BackgroundNetController {
+  _Fixed(this.initial);
+  final BackgroundNetReason? initial;
+
+  @override
+  BackgroundNetReason? build() => initial;
+}
+
+/// The phone reporting a strict maker that cuts background network until the
+/// user allows it.
+class _Bridge extends PlatformBridge {
+  @override
+  Future<bool?> batteryExempt() async => false;
+
+  @override
+  Future<BackgroundSettingsInfo?> backgroundSettings() async =>
+      const BackgroundSettingsInfo(vendor: 'vivo', label: 'DSH');
+}
 
 void main() {
   group('policy', () {
@@ -115,6 +134,7 @@ void main() {
         overrides: [
           activeHostEventsProvider.overrideWithValue(events.stream),
           activeConnectionProvider.overrideWithValue(const AsyncData(null)),
+          platformBridgeProvider.overrideWithValue(_Bridge()),
         ],
       );
       addTearDown(c.dispose);
@@ -222,6 +242,7 @@ void main() {
       overrides: [
         batteryExemptProvider.overrideWith((ref) async => false),
         backgroundSettingsProvider.overrideWith((ref) async => null),
+        backgroundNetProvider.overrideWith(() => _Fixed(reason)),
       ],
       child: MaterialApp(
         theme: buildLightTheme(),

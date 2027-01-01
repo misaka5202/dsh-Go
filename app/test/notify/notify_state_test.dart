@@ -274,7 +274,7 @@ void main() {
       expect(container.read(chatAlertsProvider), isNull);
     });
 
-    test('a remote host is watched too, and its taps switch hosts', () async {
+    test('a remote host is watched, and its taps switch hosts', () async {
       SharedPreferences.setMockInitialValues({});
       make(
         active: fakeHostConnection(local: false, kind: HostKind.ssh, hostId: 'lab'),
@@ -282,15 +282,14 @@ void main() {
       await settle();
       await foreground(false);
       remote.emit(approval('e9', 'r1'));
-      local.emit(approval('e1', 's1'));
       await settle();
-      expect(channel.shown.map((p) => p.group), unorderedEquals(['ssh:lab|r1', 'local:local|s1']));
-      expect(channel.shown.firstWhere((p) => p.key == 'e9').host, _ssh);
+      expect(channel.shown.map((p) => p.group), ['ssh:lab|r1']);
+      expect(channel.shown.single.host, _ssh);
 
-      // Tapping the local one switches back to 本机 and opens it.
-      container.read(chatAlertsProvider.notifier).open(HostRef.local, 's1');
-      expect(container.read(activeHostProvider), HostRef.local);
-      expect(container.read(currentSessionProvider), 's1');
+      // Tapping the remote one switches to it and opens its conversation.
+      container.read(chatAlertsProvider.notifier).open(_ssh, 'r1');
+      expect(container.read(activeHostProvider), _ssh);
+      expect(container.read(currentSessionProvider), 'r1');
     });
 
     for (final kind in [HostKind.ssh, HostKind.ssh]) {
