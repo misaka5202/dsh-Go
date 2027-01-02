@@ -313,10 +313,20 @@ class ActiveHostController extends Notifier<HostRef> {
   Future<void> _restore() async {
     final owner = ref;
     try {
+      await ref.read(hostsProvider.notifier).ready;
+      if (!owner.mounted) return;
       final prefs = await SharedPreferences.getInstance();
-      final restored = HostRef.decode(prefs.getString(prefsKey));
+      final stored = HostRef.decode(prefs.getString(prefsKey));
       final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
-      if (!_touched && owner.mounted && autoConnect) state = restored;
+      if (_touched || !owner.mounted || !autoConnect) return;
+      if (!stored.isLocal) {
+        state = stored;
+        return;
+      }
+      // No local engine any more: a placeholder selection falls to the first
+      // saved SSH host instead of opening a dead local page.
+      final ssh = ref.read(hostsProvider).ssh;
+      if (ssh.isNotEmpty) state = HostRef.ssh(ssh.first.id);
     } catch (_) {
       // No preferences backend (tests): stay on 本机.
     }

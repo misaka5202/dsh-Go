@@ -76,7 +76,7 @@ class _Sessions extends SessionsController {
 
 class _Host extends ActiveHostController {
   @override
-  HostRef build() => HostRef.local;
+  HostRef build() => HostRef.ssh('pc');
   @override
   void select(HostRef host) {
     state = host;
@@ -97,9 +97,9 @@ void main() {
     container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(_Host.new),
-        activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
+        activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: false))),
         sessionsProvider.overrideWith(() => sessions),
-        petStateProvider.overrideWithValue(const PetState(target: PetTarget(HostRef.local, 'existing'))),
+        petStateProvider.overrideWithValue(PetState(target: PetTarget(HostRef.ssh('pc'), 'existing'))),
       ],
     );
     await container.read(sessionsProvider.future);
@@ -115,7 +115,7 @@ void main() {
   Future<Map> send(Map target, {bool fresh = false, String? host, int? offerId}) async => await actions.handle(
     MethodCall('ask', {
       'offer': offerId ?? target['offer'],
-      'host': host ?? HostRef.local.encode(),
+      'host': host ?? HostRef.ssh('pc').encode(),
       'sessionId': fresh ? null : 'existing',
       'fresh': fresh,
       'text': 'hello from pet',
@@ -129,7 +129,7 @@ void main() {
     expect(client.prompts.single.$1, 'existing');
     expect(client.prompts.single.$2, 'hello from pet');
     expect(client.prompts.single.$3, isNotEmpty);
-    expect(container.read(petAskedProvider), contains(const PetTarget(HostRef.local, 'existing')));
+    expect(container.read(petAskedProvider), contains(PetTarget(HostRef.ssh('pc'), 'existing')));
     expect(sessions.creates, 0);
   });
 
@@ -193,7 +193,7 @@ void main() {
   });
 
   test('malformed action host never silently becomes local', () {
-    for (final input in [null, '', '{}', '{"kind":"other","id":"x"}', '{"kind":"local","id":"x"}']) {
+    for (final input in [null, '', '{}', '{"kind":"other","id":"x"}', '{"kind":"local","id":"x"}', '{"kind":"local","id":"local"}']) {
       expect(petActionHost(input), isNull);
     }
   });

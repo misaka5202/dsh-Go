@@ -199,4 +199,42 @@ void main() {
     }
     expect(viewed, [null]);
   });
+
+  test('a saved local placeholder opens the first saved SSH host when startup connect is on', () async {
+    SharedPreferences.setMockInitialValues({
+      ActiveHostController.prefsKey: HostRef.local.encode(),
+      RemoteAutoConnectController.prefsKey: true,
+      HostsController.prefsKey: '[{"id":"ssh-1","host":"10.0.0.1","user":"misaka"},{"id":"ssh-2","host":"10.0.0.2","user":"misaka"}]',
+    });
+    await SharedPreferences.getInstance();
+    final next = _open();
+    await _settle(next);
+    expect(next.read(activeHostProvider), HostRef.ssh('ssh-1'));
+    expect(next.read(viewedChatProvider), isNull);
+  });
+
+  test('a saved local placeholder stays local without an auto-connect SSH host', () async {
+    SharedPreferences.setMockInitialValues({
+      ActiveHostController.prefsKey: HostRef.local.encode(),
+      RemoteAutoConnectController.prefsKey: true,
+    });
+    await SharedPreferences.getInstance();
+    final next = _open();
+    await _settle(next);
+    expect(next.read(activeHostProvider), HostRef.local);
+  });
+
+  test('an earlier explicit SSH choice is not replaced by the placeholder fallback', () async {
+    SharedPreferences.setMockInitialValues({
+      ActiveHostController.prefsKey: HostRef.local.encode(),
+      RemoteAutoConnectController.prefsKey: true,
+      HostsController.prefsKey: '[{"id":"ssh-1","host":"10.0.0.1","user":"misaka"}]',
+    });
+    await SharedPreferences.getInstance();
+    final next = _open();
+    const chosen = HostRef.ssh('work');
+    next.read(activeHostProvider.notifier).select(chosen);
+    await _settle(next);
+    expect(next.read(activeHostProvider), chosen);
+  });
 }

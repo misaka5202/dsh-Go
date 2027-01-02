@@ -4,8 +4,10 @@
 
 import 'package:dsh_app/app.dart';
 import 'package:dsh_app/launch/launch_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/launch/launch_overlay.dart';
+import 'package:dsh_app/ui/shell/root_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,5 +66,38 @@ void main() {
     await tester.tap(find.text('taps 0'));
     await tester.pump();
     expect(find.text('taps 1'), findsOneWidget);
+  });
+
+  Future<void> pumpGate(WidgetTester tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const RootGate(home: _Counter()),
+        brightness: Brightness.light,
+        overrides: [settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true)))],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+  }
+
+  testWidgets('a saved SSH host with the placeholder still active shows the host picker', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: '[{"id":"ssh-1","host":"10.0.0.1","user":"misaka"}]',
+      RemoteAutoConnectController.prefsKey: false,
+    });
+    await pumpGate(tester);
+    expect(find.text('taps 0'), findsNothing);
+  });
+
+  testWidgets('a saved placeholder picks the first saved SSH host and opens the home', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      ActiveHostController.prefsKey: HostRef.local.encode(),
+      HostsController.prefsKey: '[{"id":"ssh-1","host":"10.0.0.1","user":"misaka"}]',
+      RemoteAutoConnectController.prefsKey: true,
+    });
+    await pumpGate(tester);
+    expect(find.text('taps 0'), findsOneWidget);
   });
 }

@@ -429,17 +429,22 @@ class PetRunsController extends Notifier<List<PetRun>> {
       }
       _hosts.clear();
     });
-    ref.listen(activeConnectionProvider, (_, next) => _attach(HostRef.local, next.value), fireImmediately: true);
-    ref.listen(activeConnectionProvider, (_, next) {
-      final conn = next.value;
-      final host = conn == null || conn.isLocal ? null : ref.read(activeHostProvider);
-      for (final other in [..._hosts.keys]) {
-        if (!other.isLocal && other != host) _attach(other, null);
-      }
-      if (host != null && !host.isLocal) _attach(host, conn);
-    }, fireImmediately: true);
+    ref.listen(activeConnectionProvider, (_, _) => _attachActive(), fireImmediately: true);
+    ref.listen(activeHostProvider, (_, _) => _attachActive());
     _built = true;
     return _collect();
+  }
+
+  /// Attaches the live connection under the host it really belongs to.
+  /// The old local placeholder key duplicated every remote run and let the
+  /// stale copy win the newest-run tie, so taps opened "this phone".
+  void _attachActive() {
+    final conn = ref.read(activeConnectionProvider).value;
+    final host = conn == null || conn.isLocal ? null : ref.read(activeHostProvider);
+    for (final other in [..._hosts.keys]) {
+      if (!other.isLocal && other != host) _attach(other, null);
+    }
+    if (host != null && !host.isLocal) _attach(host, conn);
   }
 
   void _attach(HostRef host, HostConnection? connection) {

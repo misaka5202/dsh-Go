@@ -28,7 +28,6 @@ HostRef? petActionHost(Object? raw) {
     final m = jsonDecode(raw);
     if (m is! Map || m['id'] is! String || (m['id'] as String).isEmpty) return null;
     return switch (m['kind']) {
-      'local' when m['id'] == 'local' => HostRef.local,
       'ssh' => HostRef.ssh(m['id'] as String),
       _ => null,
     };
@@ -40,7 +39,6 @@ HostRef? petActionHost(Object? raw) {
 final petHostChoicesProvider = Provider<List<PetHostChoice>>((ref) {
   final current = ref.watch(activeHostProvider);
   final hosts = <(HostRef, String)>[
-    (HostRef.local, appL10n.commonThisPhone),
     for (final h in ref.watch(hostsProvider).ssh)
       if (h.hostKeyFingerprint != null) (HostRef.ssh(h.id), hostLabel(HostKind.ssh, h.name)),
   ];

@@ -41,6 +41,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final hosts = ref.watch(hostsProvider);
+    final active = ref.watch(activeHostProvider);
     // A host picked in the setup takes over at once.
     ref.listen(activeHostProvider, (prev, next) {
       if (!_setupHost || next.isLocal) return;
@@ -55,6 +56,8 @@ class _RootGateState extends ConsumerState<RootGate> {
         _decided = true;
         _setupHost = needsHostSetup(hasSshHost: hosts.ssh.isNotEmpty);
       }
+      // The sentinel local host is not a working chat host: keep the picker.
+      if (active.isLocal) _setupHost = true;
       // The native shell or the web page, by 界面 (ui_mode_state.dart); an
       // install from before usage statistics is told about them there, once.
       child = _setupHost

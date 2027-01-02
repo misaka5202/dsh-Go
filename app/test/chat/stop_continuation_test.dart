@@ -9,16 +9,24 @@ import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _Host extends ActiveHostController {
+  @override
+  HostRef build() => HostRef.ssh('pc');
+  @override
+  void select(HostRef host) => state = host;
+}
+
 class _Selection extends Notifier<AsyncValue<HostConnection?>> {
   @override
   AsyncValue<HostConnection?> build() => const AsyncData(null);
   void use(_Client? client) =>
-      state = AsyncData(client == null ? null : HostConnection(client: client, label: client.wire.name, isLocal: true));
+      state = AsyncData(client == null ? null : HostConnection(client: client, label: client.wire.name, isLocal: false, hostId: 'pc'));
 }
 
 final _selection = NotifierProvider<_Selection, AsyncValue<HostConnection?>>(_Selection.new);
@@ -210,6 +218,7 @@ class _Harness {
   _Harness({bool pets = false}) {
     container = ProviderContainer(
       overrides: [
+        activeHostProvider.overrideWith(_Host.new),
         activeConnectionProvider.overrideWith((ref) => ref.watch(_selection)),
       ],
     );

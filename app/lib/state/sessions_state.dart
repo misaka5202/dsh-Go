@@ -328,6 +328,25 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     return true;
   }
 
+  /// The title an open conversation just learned lands on its row at once:
+  /// the drawer would otherwise keep the list's older title until the next
+  /// full read.
+  void noteTitle(String sessionId, String? title) {
+    final trimmed = title?.trim();
+    if (trimmed == null || trimmed.isEmpty) return;
+    final at = _all.indexWhere((s) => s.sessionId == sessionId);
+    if (at < 0) return;
+    final row = _all[at];
+    if (row.title?.trim() == trimmed && _titles[sessionId]?.title == trimmed) return;
+    _titles[sessionId] = (updatedAt: row.updatedAt, title: trimmed, blank: row.blank);
+    _all = List.of(_all)
+      ..[at] = row.copyWith(
+        blank: false,
+        projections: SessionProjections(row.projections.asOfSeq, {...row.projections.values, 'title': trimmed}),
+      );
+    if (state.hasValue && !state.isLoading) state = AsyncData(_visible());
+  }
+
   List<SessionSummary> _visible() {
     final pendingIds = {for (final pending in _archives) ...pending.ids};
     // Her conversation lives in 伙伴小屋, not the drawer.

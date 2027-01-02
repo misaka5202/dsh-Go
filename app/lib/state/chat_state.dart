@@ -841,7 +841,11 @@ class ChatController extends Notifier<ChatState> {
                 (event is SessionSnapshotEvent && event.isResync);
             final before = reconcile ? _inboxIds() : const <String>{};
             if (event is SessionSnapshotEvent) _trackSnapshotClaims(event.events);
+            final titleBefore = _transcript.title;
             final changed = _transcript.apply(event);
+            if (ref.mounted && _transcript.title != titleBefore) {
+              ref.read(sessionsProvider.notifier).noteTitle(sessionId, _transcript.title);
+            }
             if (_awayLong && !_quiet && _transcript.running) scheduleMicrotask(_quietIfRunning);
             if (reconcile) {
               final removed = before.difference(_inboxIds());

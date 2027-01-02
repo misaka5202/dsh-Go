@@ -112,7 +112,23 @@ LiveActivity? liveActivityOf({
   final l10n = appL10n;
   final roots = {for (final r in runs) PetTarget(r.host, r.root)};
   final running = roots.isNotEmpty;
-  final target = pet.target ?? (running ? roots.first : null);
+  // The chat in front of the person wins while it runs; otherwise the pet's
+  // target, then the most recently started run.
+  PetTarget? latest() {
+    PetTarget? best;
+    DateTime? at;
+    for (final r in runs) {
+      final since = r.since;
+      if (best == null || (since != null && (at == null || since.isAfter(at)))) {
+        best = PetTarget(r.host, r.root);
+        at = since;
+      }
+    }
+    return best;
+  }
+
+  final focusedRun = focus != null && focus.running && roots.contains(focus.target);
+  final target = focusedRun ? focus.target : (pet.target ?? latest());
   if (target == null) return null;
 
   DateTime? started(PetTarget t) {

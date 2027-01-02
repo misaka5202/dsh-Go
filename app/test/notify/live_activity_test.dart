@@ -4,7 +4,9 @@
 import 'package:dsh_app/notify/live_activity.dart';
 import 'package:dsh_app/notify/notify_channel.dart';
 import 'package:dsh_app/pets/pet_mood.dart';
+import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
+import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -154,6 +156,32 @@ void main() {
       pending: const [],
     )!;
     expect(other.kind, LiveKind.running);
+  });
+
+  test('the chat open in front wins while it runs, and its time stops with it', () {
+    final b = PetTarget(_local, 'b');
+    PetFocus focus(bool running, String title) =>
+        petFocusOf(_local, 'b', ChatState(loading: false, running: running, title: title));
+    final live = liveActivityOf(
+      pet: _pet(PetStateName.working, target: a),
+      runs: [_run('a', title: 'A', at: 0), _run('b', title: 'B', at: 5)],
+      pending: const [],
+      focus: focus(true, 'B'),
+    )!;
+    expect(live.target, b);
+    expect(live.title, 'B');
+    expect(live.since, _t0.add(const Duration(seconds: 5)));
+
+    final after = liveActivityOf(
+      pet: _pet(PetStateName.attention, target: b),
+      runs: [_run('a', title: 'A', at: 0)],
+      pending: const [],
+      focus: focus(false, 'B'),
+      titles: {b: 'B'},
+    )!;
+    expect(after.kind, LiveKind.done);
+    expect(after.since, isNull);
+    expect(after.target, b);
   });
 
   test('titles are remembered from runs, newest kept', () {

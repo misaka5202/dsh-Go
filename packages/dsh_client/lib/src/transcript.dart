@@ -384,6 +384,9 @@ class ChatTranscript {
           }
           draft.nextIndex = active.nextIndex;
           _drafts[active.attemptId] = draft;
+          // An active stream is authoritative even when the window cut off
+          // the turn/start of the turn it belongs to.
+          _runningOverride = true;
         }
         _logChanged();
         return true;

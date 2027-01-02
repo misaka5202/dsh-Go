@@ -521,9 +521,25 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
 
   /// Opens [sessionId] on [host] (a tapped notification or banner).
   void open(HostRef host, String sessionId) {
+    var target = host;
+    if (host.isLocal) {
+      // Alerts sent before the local runtime was retired can carry the local
+      // placeholder. Never switch away from the remote host in use; without
+      // one, stay put and only open the conversation.
+      final current = ref.read(activeHostProvider);
+      final ssh = ref.read(hostsProvider).ssh;
+      if (!current.isLocal) {
+        target = current;
+      } else if (ssh.isNotEmpty) {
+        target = HostRef.ssh(ssh.first.id);
+      } else {
+        ref.read(currentSessionProvider.notifier).select(sessionId);
+        return;
+      }
+    }
     // Always select: it also stops a still-pending restore of the last host
     // from switching away again on a cold start.
-    ref.read(activeHostProvider.notifier).select(host);
+    ref.read(activeHostProvider.notifier).select(target);
     ref.read(currentSessionProvider.notifier).select(sessionId);
   }
 }
