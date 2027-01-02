@@ -1,6 +1,8 @@
 // Real drawer folder actions and persisted per-Host views. UNRUN fixture.
 import 'dart:convert';
 
+import 'package:dsh_client/dsh_client.dart' show DshClient;
+
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/pets/pet_overlay_actions.dart';
 import 'package:dsh_app/ui/shell/drawer/drawer_filter_bar.dart';
@@ -38,6 +40,8 @@ void _seed(DrawerHost host, String label) {
   host.seedWorkspace('/root/$label', sessionIds: ['s1', 's2']);
 }
 
+const _hostA = HostRef.ssh('host-a');
+
 const _aView = DrawerView(
   loaded: true,
   folders: [
@@ -53,12 +57,17 @@ Future<(ProviderContainer, DrawerView)> _start(WidgetTester tester, {required bo
     ],
   );
   SharedPreferences.setMockInitialValues({
-    DrawerViewController.keyFor(HostRef.local): jsonEncode(_aView.toJson()),
+    HostsController.prefsKey: jsonEncode([
+      SshHostConfig(id: 'host-a', name: 'A', host: '10.0.0.1', user: 'me', hostKeyType: 'ssh-ed25519', hostKeyFingerprint: 'SHA256:host-a').toJson(),
+      SshHostConfig(id: 'pc', name: 'B', host: '10.0.0.2', user: 'me', hostKeyType: 'ssh-ed25519', hostKeyFingerprint: 'SHA256:host-b').toJson(),
+    ]),
+    ActiveHostController.prefsKey: _hostA.encode(),
+    DrawerViewController.keyFor(_hostA): jsonEncode(_aView.toJson()),
     DrawerViewController.keyFor(const HostRef.ssh('pc')): jsonEncode(bView.toJson()),
   });
   final hostA = DrawerHost();
   _seed(hostA, 'A');
-  final connectionA = workspaceHost(hostA);
+  final connectionA = HostConnection(client: DshClient.withCarrier(hostA), label: 'A', isLocal: false, kind: HostKind.ssh, hostId: 'host-a');
   addTearDown(connectionA.client.close);
   usePhoneSurface(tester);
   await tester.pumpWidget(
@@ -76,6 +85,7 @@ Future<(ProviderContainer, DrawerView)> _start(WidgetTester tester, {required bo
   );
   await _settle(tester);
   final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+  await container.read(drawerViewProvider.notifier).ready();
   expect(container.read(drawerViewProvider).toJson(), _aView.toJson());
   expect(find.widgetWithText(DrawerFolderHeader, 'A folder'), findsOneWidget);
   return (container, bView);
@@ -145,7 +155,7 @@ void main() {
     expect(
       await container
           .read(petOverlayActionsProvider)
-          .handle(MethodCall('switchHost', {'host': HostRef.local.encode()})),
+          .handle(MethodCall('switchHost', {'host': _hostA.encode()})),
       isTrue,
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -156,7 +166,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await _settle(tester);
     final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(HostRef.local))!), _aView.toJson());
+    expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(_hostA))!), _aView.toJson());
     expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(const HostRef.ssh('pc')))!), bView.toJson());
     expect(container.read(drawerViewProvider).toJson(), _aView.toJson());
     expect(tester.takeException(), isNull);
@@ -173,7 +183,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await _settle(tester);
     final prefs = await SharedPreferences.getInstance();
-    final saved = DrawerView.fromJson(jsonDecode(prefs.getString(DrawerViewController.keyFor(HostRef.local))!));
+    final saved = DrawerView.fromJson(jsonDecode(prefs.getString(DrawerViewController.keyFor(_hostA))!));
     expect(saved.folders.map((f) => f.name), ['new folder', 'A folder']);
     expect(container.read(drawerViewProvider).toJson(), saved.toJson());
     expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(const HostRef.ssh('pc')))!), bView.toJson());
@@ -231,7 +241,7 @@ void main() {
     await tester.tap(find.text('删除文件夹'));
     await _settle(tester);
     await _switchB(tester, container, bView);
-    container.read(activeHostProvider.notifier).select(HostRef.local);
+    container.read(activeHostProvider.notifier).select(_hostA);
     await _settle(tester);
     expect(container.read(drawerViewProvider).folders, isEmpty);
     await tester.tap(find.text('撤销'));
@@ -321,7 +331,7 @@ void main() {
     await _settle(tester);
     expect(container.read(drawerViewProvider).toJson(), _aView.toJson());
     final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(HostRef.local))!), _aView.toJson());
+    expect(jsonDecode(prefs.getString(DrawerViewController.keyFor(_hostA))!), _aView.toJson());
     expect(tester.takeException(), isNull);
   });
 }

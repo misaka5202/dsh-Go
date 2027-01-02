@@ -251,6 +251,7 @@ void main() {
               () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),
             ),
             hostsProvider.overrideWith(() => _GateHosts(connected)),
+            activeHostProvider.overrideWith(() => _ActiveHost(const HostRef.ssh('ssh-1'))),
           ],
         ),
       );
@@ -271,6 +272,15 @@ void main() {
       expect(find.text(appL10n.usageUpgradeNotice), findsOneWidget);
     });
   });
+}
+
+class _ActiveHost extends ActiveHostController {
+  _ActiveHost(this.host);
+  final HostRef host;
+  @override
+  HostRef build() => host;
+  @override
+  Future<void> get ready => Future<void>.value();
 }
 
 class _GateHosts extends HostsController {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -51,7 +52,7 @@ void main() {
   });
 
   testWidgets('问 AI in the bar asks how to connect a computer', (tester) async {
-    seed(HostRef.local);
+    seed(HostRef.ssh(sampleSsh.id));
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
@@ -61,6 +62,7 @@ void main() {
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
           networkKicksProvider.overrideWithValue(const Stream.empty()),
           hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(HostLinkStatus.idle)),
+          guidePageReaderProvider.overrideWithValue((_) async => 'guide page'),
         ],
       ),
     );
@@ -70,7 +72,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-    expect(c.read(composeInboxProvider).single.text, '/dsh-go-guide 怎么连接自己的电脑或服务器？和用本机有什么不同？');
+    final request = c.read(composeInboxProvider).single;
+    expect(request.text, '关于 DSH Go App：怎么连接自己的电脑或服务器？和用本机有什么不同？\n请按附件里的使用说明回答。');
+    expect(request.attachments.single.name, 'dsh-go-guide-engine-hosts.md');
   });
 
   testWidgets('the startup preference stays out of the way until a remote host exists', (tester) async {

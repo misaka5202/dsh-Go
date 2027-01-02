@@ -843,7 +843,9 @@ class ChatController extends Notifier<ChatState> {
             if (event is SessionSnapshotEvent) _trackSnapshotClaims(event.events);
             final titleBefore = _transcript.title;
             final changed = _transcript.apply(event);
-            if (ref.mounted && _transcript.title != titleBefore) {
+            // Only an already-live session list is told; building it here would
+            // start list reads (and its dependencies) in unrelated consumers.
+            if (ref.mounted && ref.exists(sessionsProvider) && _transcript.title != titleBefore) {
               ref.read(sessionsProvider.notifier).noteTitle(sessionId, _transcript.title);
             }
             if (_awayLong && !_quiet && _transcript.running) scheduleMicrotask(_quietIfRunning);
