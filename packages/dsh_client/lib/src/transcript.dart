@@ -226,13 +226,18 @@ class ChatTranscript {
   bool get running {
     if (_runningOverride != null) return _runningOverride!;
     if (_derivedRunning case final cached?) return cached;
+    return _derivedRunning = _turnOpen;
+  }
+
+  /// The log itself shows an open turn: a turn started with no end after it.
+  bool get _turnOpen {
     int? lastStart;
     int? lastEnd;
     for (final event in _log.values) {
       if (event is TurnStartedEvent) lastStart = event.seq;
       if (event is TurnEndedEvent) lastEnd = event.seq;
     }
-    return _derivedRunning = lastStart != null && (lastEnd == null || lastEnd < lastStart);
+    return lastStart != null && (lastEnd == null || lastEnd < lastStart);
   }
 
   Iterable<SessionLogEvent> get events => _log.values;
@@ -459,7 +464,10 @@ class ChatTranscript {
         }
         return removed;
       case SessionStatusEvent(:final running):
-        _runningOverride = running;
+        // Host status arrives on a second channel and can trail the log: the
+        // idle edge for a finished turn may land after the next turn opened.
+        // Only apply it while the log shows no open turn and nothing streams.
+        if (running || (!_turnOpen && _drafts.isEmpty)) _runningOverride = running;
         return true;
       case ConnectionStateEvent(:final state):
         connectionState = state;

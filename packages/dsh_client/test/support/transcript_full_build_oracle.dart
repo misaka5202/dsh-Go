@@ -203,6 +203,10 @@ class ChatTranscript {
   /// Whether a turn is in progress (Host status when known, else derived).
   bool get running {
     if (_runningOverride != null) return _runningOverride!;
+    return _turnOpen;
+  }
+
+  bool get _turnOpen {
     int? lastStart;
     int? lastEnd;
     for (final event in _log.values) {
@@ -339,7 +343,10 @@ class ChatTranscript {
         if (removed) _durable = null;
         return removed;
       case SessionStatusEvent(:final running):
-        _runningOverride = running;
+        // Host status arrives on a second channel and can trail the log: the
+        // idle edge for a finished turn may land after the next turn opened.
+        // Only apply it while the log shows no open turn and nothing streams.
+        if (running || (!_turnOpen && _drafts.isEmpty)) _runningOverride = running;
         return true;
       case ConnectionStateEvent(:final state):
         connectionState = state;

@@ -309,6 +309,18 @@ void main() {
     p.wire(assistant(9, 1));
     p.wire(assistant(10, 1));
   });
+  test('a late idle status does not close the turn that just opened', () {
+    final p = Diff();
+    p.wire(ev(10, 'turn/start', {'turn': 1}));
+    p.wire(end(11));
+    p.apply(() => const SessionStatusEvent('s', false));
+    p.wire(ev(12, 'turn/start', {'turn': 2}));
+    expect(p.a.running, isTrue);
+    p.apply(() => const SessionStatusEvent('s', false));
+    expect(p.a.running, isTrue);
+    p.wire(end(13));
+    expect(p.a.running, isFalse);
+  });
   test('cursor is not append boundary; reset and history preserve override rules', () {
     final p = Diff();
     p.wire(user(100));
