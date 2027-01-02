@@ -1,11 +1,9 @@
 // The chat header at phone widths: ≡ and 新对话 mirror each other, every
-// piece sits on one line, and when the bar is crowded (a long title, the
-// agents capsule, large text) the pieces give way in a fixed order: the
+// piece sits on one line, and when the bar is crowded (a long title, large
+// text) the pieces give way in a fixed order: the
 // model chip's 「· 高」 first, then the title down to its first characters
 // and the host, then the model's name down to ✦ ⌄. Measured with real fonts.
 
-import 'package:dsh_app/state/agents_state.dart';
-import 'package:dsh_app/ui/agents/header_agents.dart';
 import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/chat/model_sheet.dart';
 import 'package:dsh_app/ui/common/status_dot.dart';
@@ -24,7 +22,6 @@ Future<void> _pump(
   String status = '连接已断开',
   String? detail,
   bool chip = true,
-  bool agents = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, 800);
@@ -51,10 +48,7 @@ Future<void> _pump(
           ),
         ),
       ),
-      overrides: [
-        ...ChatHarness(session: agents ? 's1' : null).overrides,
-        if (agents) headerAgentsProvider.overrideWith((ref, id) => const HeaderAgents(children: 3, running: 1)),
-      ],
+      overrides: [...ChatHarness().overrides],
     ),
   );
   await pumpFrames(tester);
@@ -147,91 +141,80 @@ void main() {
     const long = '修复登录页重复提交并补上连点测试';
     for (final width in [360.0, 390.0]) {
       for (final scale in [1.0, 1.3, 1.5, 2.0]) {
-        for (final agents in [false, true]) {
-          for (final title in ['修复登录重复提交', long]) {
-            final name =
-                '$width × $scale${agents ? ', agents' : ''}'
-                '${title == long ? ', long title' : ''}';
-            testWidgets('gives way in order: $name', (tester) async {
-              await _pump(tester, width: width, scale: scale, title: title, status: '本机', agents: agents);
-              expect(tester.takeException(), isNull);
-              final pill = _rect(tester, 'chat-title-pill');
-              final menu = _rect(tester, 'chat-menu');
-              final fresh = _rect(tester, 'chat-new-chat');
-              final chip = _chip(tester);
+        for (final title in ['修复登录重复提交', long]) {
+          final name = '$width × $scale${title == long ? ', long title' : ''}';
+          testWidgets('gives way in order: $name', (tester) async {
+            await _pump(tester, width: width, scale: scale, title: title, status: '本机');
+            expect(tester.takeException(), isNull);
+            final pill = _rect(tester, 'chat-title-pill');
+            final menu = _rect(tester, 'chat-menu');
+            final fresh = _rect(tester, 'chat-new-chat');
+            final chip = _chip(tester);
 
-              // The mirror holds and every gap is 8.
-              expect(menu.size, const Size.square(44));
-              expect(fresh.size, menu.size);
-              expect(menu.left, 12);
-              expect(width - fresh.right, 12);
-              expect(pill.left - menu.right, closeTo(8, 0.01));
-              expect(fresh.left - chip.right, closeTo(8, 0.01));
-              final next = agents
-                  ? tester.getRect(
-                      find.descendant(of: find.byType(HeaderAgentsKey), matching: find.byType(GlassSurface)).first,
-                    )
-                  : chip;
-              if (agents) expect(chip.left - next.right, closeTo(8, 0.01));
-              expect(next.left - pill.right, greaterThanOrEqualTo(8 - 0.01));
-              for (final piece in [menu, fresh, chip, next]) {
-                expect(piece.center.dy, closeTo(pill.center.dy, 0.1));
-              }
+            // The mirror holds and every gap is 8.
+            expect(menu.size, const Size.square(44));
+            expect(fresh.size, menu.size);
+            expect(menu.left, 12);
+            expect(width - fresh.right, 12);
+            expect(pill.left - menu.right, closeTo(8, 0.01));
+            expect(fresh.left - chip.right, closeTo(8, 0.01));
+            expect(chip.left - pill.right, greaterThanOrEqualTo(8 - 0.01));
+            for (final piece in [menu, fresh, chip]) {
+              expect(piece.center.dy, closeTo(pill.center.dy, 0.1));
+            }
 
-              // The host is always whole.
-              expect(_paragraph(tester, '本机').didExceedMaxLines, isFalse);
+            // The host is always whole.
+            expect(_paragraph(tester, '本机').didExceedMaxLines, isFalse);
 
-              final titleText = _paragraph(tester, title);
-              final words = _chipWords(tester);
-              final compact = words == null;
-              if (compact) {
-                expect(chip.width, closeTo(ModelChip.compactWidth, 0.01));
-              }
-              final depth = words?.text.toPlainText().contains('·') ?? false;
-              final em = scale * 15;
+            final titleText = _paragraph(tester, title);
+            final words = _chipWords(tester);
+            final compact = words == null;
+            if (compact) {
+              expect(chip.width, closeTo(ModelChip.compactWidth, 0.01));
+            }
+            final depth = words?.text.toPlainText().contains('·') ?? false;
+            final em = scale * 15;
 
-              // 「· 高」 goes before anything is cut, so it never shows
-              // cut itself (no 「V41 Flash · …」).
-              if (depth) {
-                expect(words!.didExceedMaxLines, isFalse);
-                expect(titleText.didExceedMaxLines, isFalse);
-              }
-              if (titleText.didExceedMaxLines || (words?.didExceedMaxLines ?? true)) {
-                expect(depth, isFalse);
-              }
-              // The title keeps its first four characters unless the chip
-              // has nothing left to give.
-              if (!compact) {
-                expect(
-                  titleText.size.width,
-                  greaterThanOrEqualTo(
-                    titleText.getMaxIntrinsicWidth(double.infinity) < em * 5
-                        ? titleText.getMaxIntrinsicWidth(double.infinity) - 1
-                        : em * 5 - 1,
-                  ),
-                );
-              }
-              // The model's name is cut only once the title is down to
-              // that minimum.
-              if (words != null && words.didExceedMaxLines) {
-                expect(titleText.size.width, lessThanOrEqualTo(em * 5 + 1));
-              }
-              // On a 390 phone at the default size there is room for the
-              // title's start and the model's whole name without the
-              // capsule; with it, the title still shows four characters.
-              if (scale == 1 && width == 390 && !agents) {
-                expect(words, isNotNull);
-                expect(words!.didExceedMaxLines, isFalse);
-              }
-              if (scale == 1) {
-                expect(
-                  titleText.size.width,
-                  greaterThanOrEqualTo(em * 4 - 1),
-                  reason: 'at least three characters and the ellipsis',
-                );
-              }
-            });
-          }
+            // 「· 高」 goes before anything is cut, so it never shows
+            // cut itself (no 「V41 Flash · …」).
+            if (depth) {
+              expect(words!.didExceedMaxLines, isFalse);
+              expect(titleText.didExceedMaxLines, isFalse);
+            }
+            if (titleText.didExceedMaxLines || (words?.didExceedMaxLines ?? true)) {
+              expect(depth, isFalse);
+            }
+            // The title keeps its first four characters unless the chip
+            // has nothing left to give.
+            if (!compact) {
+              expect(
+                titleText.size.width,
+                greaterThanOrEqualTo(
+                  titleText.getMaxIntrinsicWidth(double.infinity) < em * 5
+                      ? titleText.getMaxIntrinsicWidth(double.infinity) - 1
+                      : em * 5 - 1,
+                ),
+              );
+            }
+            // The model's name is cut only once the title is down to
+            // that minimum.
+            if (words != null && words.didExceedMaxLines) {
+              expect(titleText.size.width, lessThanOrEqualTo(em * 5 + 1));
+            }
+            // On a 390 phone at the default size there is room for the
+            // title's start and the model's whole name.
+            if (scale == 1 && width == 390) {
+              expect(words, isNotNull);
+              expect(words!.didExceedMaxLines, isFalse);
+            }
+            if (scale == 1) {
+              expect(
+                titleText.size.width,
+                greaterThanOrEqualTo(em * 4 - 1),
+                reason: 'at least three characters and the ellipsis',
+              );
+            }
+          });
         }
       }
     }

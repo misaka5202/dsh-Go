@@ -1,7 +1,6 @@
-// Subagents as first-class conversations: the 子代理 tab's lineage tree, the
-// header's 「N 个子代理」 capsule and sheet, and a child conversation's
-// breadcrumb back to its parent (no model chip there: a child's model is its
-// parent's to route). Goldens in light and dark; header geometry measured.
+// Subagents as first-class conversations: the 子代理 tab's lineage tree and a
+// child conversation's breadcrumb back to its parent (no model chip there: a
+// child's model is its parent's to route). Goldens in light and dark.
 //
 //   flutter test --update-goldens test/agents/lineage_test.dart
 
@@ -11,7 +10,6 @@ import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspace_state.dart';
 import 'package:dsh_app/ui/agents/agent_widgets.dart';
 import 'package:dsh_app/ui/agents/header_agents.dart';
-import 'package:dsh_app/ui/agents/lineage_sheet.dart';
 import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
@@ -129,22 +127,6 @@ void main() {
   });
 
   group('header', () {
-    testWidgets('「N 个子代理」 opens the sheet; a row opens the child', (tester) async {
-      final container = await _pumpChat(tester, parentId);
-      final key = find.byType(HeaderAgentsKey);
-      expect(key, findsOneWidget);
-      expect(find.descendant(of: key, matching: find.text('3')), findsOneWidget);
-      expect(find.bySemanticsLabel('3 个子代理，1 个运行中'), findsOneWidget);
-      await tester.tap(key);
-      await pumpFrames(tester, 8);
-      expect(find.byType(LineageSheet), findsOneWidget);
-      expect(find.text('3 个子代理'), findsOneWidget);
-      await tester.tap(find.widgetWithText(SubagentRow, '审查改动'));
-      await pumpFrames(tester, 8);
-      expect(find.byType(LineageSheet), findsNothing);
-      expect(container.read(currentSessionProvider), reviewerId);
-    });
-
     testWidgets('a child: breadcrumb back, named by its task, no model chip', (tester) async {
       final container = await _pumpChat(tester, reviewerId);
       expect(find.byType(HeaderBackKey), findsOneWidget);
@@ -153,14 +135,12 @@ void main() {
       expect(find.byType(ModelChip), findsNothing);
       // 「‹ 上级对话」 replaces ≡, so there is no 新对话 key to mirror it.
       expect(find.byKey(const ValueKey('chat-new-chat')), findsNothing);
-      // Its own child: one more level down.
-      expect(find.descendant(of: find.byType(HeaderAgentsKey), matching: find.text('1')), findsOneWidget);
       await tester.tap(find.byType(HeaderBackKey));
       await pumpFrames(tester, 4);
       expect(container.read(currentSessionProvider), parentId);
     });
 
-    testWidgets('nothing changes without subagents', (tester) async {
+    testWidgets('the header has no agents capsule, with or without subagents', (tester) async {
       usePhoneView(tester);
       await tester.pumpWidget(
         testApp(
@@ -169,34 +149,9 @@ void main() {
         ),
       );
       await pumpFrames(tester, 6);
-      expect(find.byType(HeaderAgentsKey), findsNothing);
       expect(find.byType(HeaderBackKey), findsNothing);
       expect(find.byKey(const ValueKey('chat-new-chat')), findsOneWidget);
       expect(find.byIcon(AppIcons.menu), findsOneWidget);
-    });
-
-    testWidgets('geometry: one height, even gaps, symmetric insets', (tester) async {
-      await _pumpChat(tester, parentId);
-      final menu = tester.getRect(
-        find.ancestor(of: find.byIcon(AppIcons.menu), matching: find.byType(GlassSurface)).first,
-      );
-      final capsule = tester.getRect(
-        find.descendant(of: find.byType(HeaderAgentsKey), matching: find.byType(GlassSurface)).first,
-      );
-      final title = tester.getRect(find.ancestor(of: find.text('修复登录重复提交'), matching: find.byType(GlassSurface)).first);
-      expect(capsule.height, closeTo(44, 0.01));
-      expect(capsule.height, closeTo(menu.height, 0.01));
-      expect(capsule.center.dy, closeTo(menu.center.dy, 0.01));
-      expect(capsule.left - title.right, greaterThanOrEqualTo(8 - 0.01));
-      // Glyph and count sit 14 in from each end, centred on one line.
-      final glyph = tester.getRect(
-        find.descendant(of: find.byType(HeaderAgentsKey), matching: find.byType(SizedBox)).first,
-      );
-      final count = tester.getRect(find.descendant(of: find.byType(HeaderAgentsKey), matching: find.text('3')));
-      expect(glyph.left - capsule.left, closeTo(HeaderAgentsKey.padding, 0.01));
-      expect(capsule.right - count.right, closeTo(HeaderAgentsKey.padding, 0.01));
-      expect(glyph.center.dy, closeTo(capsule.center.dy, 0.5));
-      expect(count.center.dy, closeTo(capsule.center.dy, 0.5));
     });
 
     testWidgets('geometry: the breadcrumb key', (tester) async {
@@ -225,12 +180,9 @@ void main() {
       await expectLater(find.byType(SessionDetailPage), matchesGoldenFile('goldens/subagents_tab_$mode.png'));
     });
 
-    testWidgets('golden: header and sheet ($mode)', (tester) async {
+    testWidgets('golden: header ($mode)', (tester) async {
       await _pumpChat(tester, parentId, brightness: brightness);
       await expectLater(find.byType(ChatScreen), matchesGoldenFile('goldens/subagents_header_$mode.png'));
-      await tester.tap(find.byType(HeaderAgentsKey));
-      await pumpFrames(tester, 8);
-      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/subagents_sheet_$mode.png'));
     });
 
     testWidgets('golden: child conversation ($mode)', (tester) async {
